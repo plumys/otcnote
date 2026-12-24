@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OTC note</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0e1420" media="(prefers-color-scheme:dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="OTC note">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1420);--ink:light-dark(#141c2b,#edf2fb);--soft:light-dark(#566176,#a3b0c7);--line:light-dark(#dde4ef,#263248);--rule:light-dark(#cdd2da,#3b465a);--band:light-dark(#1f5fd9,#16336f);--field:light-dark(#eaf1ff,#182642);--blue:light-dark(#1f5fd9,#8bb2ff);--red:light-dark(#d62828,#ff7b7b);--glass:light-dark(#ffffffb8,#0e1420b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.w{max-width:1160px;margin:auto;padding-inline:max(16px,3vw)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:18px}
+h1{font-size:30px;line-height:1.15;margin:0;font-weight:900;letter-spacing:-.03em;color:var(--blue)}
+.bar{position:sticky;top:0;z-index:5;padding-block:10px;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
+.fb{padding-top:2px}
+.cap{display:flex;height:44px;border-radius:22px;overflow:hidden;background:var(--bg);border:1.5px solid var(--blue)}
+.cap:focus-within{box-shadow:0 0 0 1.5px var(--blue)}
+.cap label{flex:none;width:44px;padding-left:8px;color:var(--blue);display:grid;place-items:center}
+.cap label svg{width:22px;height:22px}
+.cap input{flex:1;border:0;background:none;font-size:17px;padding:0 6px;outline:0;appearance:none}
+.cap input::-webkit-search-cancel-button{display:none}
+.cap button{flex:none;width:44px;border:0;background:none;cursor:pointer;font-size:18px;color:var(--soft)}
+.fil{display:flex;align-items:center;gap:2px;margin-left:-8px}
+.fil button,.fil select{height:44px;border:0;background:none;padding:0 8px;cursor:pointer;font-weight:700;font-size:17px;color:var(--ink)}
+.fil button{flex:none}
+.fil button[aria-pressed=true],.fil select.on{color:var(--blue)}
+.fil select{flex:0 1 auto;max-width:360px;padding-right:26px;appearance:none;text-overflow:ellipsis;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%237a869c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center/12px}
+.fil option{background:var(--bg);color:var(--ink)}
+</style>
+<header><div class="w"><h1>OTC note</h1></div></header>
+<div class="bar"><div class="w">
+  <div class="cap">
+    <label for="q"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></label>
+    <input id="q" type="search" aria-label="약 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <button id="clr" type="button" aria-label="검색어 지우기" hidden>✕</button>
+  </div>
+</div></div>
+<div class="fb"><div class="w">
+  <div class="fil" role="group" aria-label="보기 범위">
+    <button type="button" data-k="all">전체</button><button type="button" data-k="ing">성분</button><button type="button" data-k="prod">상품</button><button type="button" data-k="herb">한약</button>
+    <select id="ch" aria-label="챕터 선택"></select>
+  </div>
+</div></div>
+
+<style>
+main{padding-block:18px 72px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;color:var(--soft)}
+.top button,.more{border:0;background:none;text-decoration:underline;text-underline-offset:4px;height:44px;cursor:pointer;color:var(--ink)}
+#out{display:grid;gap:8px 48px}
+@media(min-width:900px){#out.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+h2{font-size:22px;margin:14px 0 6px;font-weight:700}
+h2 span{font-weight:400;color:var(--soft);font-size:16px;margin-left:6px}
+details{border-top:1px solid var(--line)}
+.src a{color:inherit}
+section>details:last-of-type{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:16px 34px 16px 0;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:8px;top:26px;width:10px;height:10px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+details[open]>summary::after{transform:translateY(5px) rotate(225deg)}
+h3{margin:0;font-size:20px;line-height:1.25;font-weight:700}
+.ko{color:var(--soft);font-size:15px}
+.dose{display:flex;flex-wrap:wrap;gap:1px;margin-top:12px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--rule)}
+.dose div{flex:1 1 64px;min-width:max-content;padding:8px 12px;background:var(--bg);line-height:1.25}
+.dose b{display:block;font-size:19px;white-space:nowrap}.dose small{font-size:13px;color:var(--soft)}
+.dose .frq b{color:var(--blue)}.dose .max b{color:var(--red)}
+.in{padding-bottom:22px;display:grid;gap:16px}
+h4{margin:0 0 4px;font-size:14px;font-weight:500;color:var(--soft)}
+.in p{margin:0}
+ul{list-style:none;margin:0;padding:0}
+.say li{font-size:18px;font-weight:500;padding-left:28px;position:relative;line-height:1.6}
+.say li::before{content:"✓";position:absolute;left:2px;font-weight:700;color:var(--blue)}
+.say .no::before{content:"✕";color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px;border-radius:22px;border:1px solid var(--line);color:var(--blue);text-decoration:none;line-height:1.25}
+.chips span{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px;border-radius:22px;border:1px dashed var(--line);line-height:1.25}
+.pd{color:var(--soft);margin-left:6px}
+.chips a:hover{background:var(--field)}
+.warn{display:grid;gap:10px;margin:0}
+.warn dt{font-weight:700}.warn .x dt{color:var(--red)}
+.warn dd{margin:0;font-size:15px}
+.warn li{padding-left:14px;position:relative}.warn li::before{content:"";position:absolute;left:2px;top:.65em;width:5px;height:5px;border-radius:50%;background:var(--soft)}
+.say small{display:block;font-size:15px;font-weight:400;color:var(--soft);line-height:1.45}.say li+li{margin-top:8px}
+.key{margin:0;display:grid;gap:8px}.key div{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px}
+.key dt{font-weight:700}.key .x dt{color:var(--red)}.key dd{margin:0}
+.full{border:0;margin-top:6px}.full summary{padding:10px 34px 10px 0;font-size:15px;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.full>summary::after{top:14px;border-color:var(--soft)}
+h5{margin:22px 0 8px;font-size:15px;font-weight:700;color:var(--blue)}
+.chk{border:1px solid var(--red);border-radius:12px;padding:10px 14px;font-size:15px}.chk b{color:var(--red);margin-right:4px}
+.src{font-size:14px;color:var(--soft)}
+.tag{display:inline-block;font-size:13px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:4px}
+.none{padding:40px 0;font-size:18px}
+</style>
+<main class="w">
+  <div class="top"><span id="cnt" aria-live="polite">불러오는 중</span><button type="button" id="tog">모두 펼치기</button></div>
+  <div id="out"></div>
+</main>
+
+<script>
+{
+/* 내용은 drugs.json 한 파일에 장별로 있음 */
+const $=i=>document.getElementById(i), PAGE=60;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const norm=s=>s.normalize("NFC").toLowerCase().replace(/[\s\-~·.,()]/g,"");
+const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-0xac00;return n>=0&&n<11172?CHO[Math.floor(n/588)]:""}).join("");
+const KN={prod:"상품",ing:"성분",herb:"한약제제"};
+const byId={},ALL=[],CH=[],TI={},IN={};
+let q="",kind="all",ch="",lim=PAGE,target="",force=null;
+
+function add(c){
+  TI[c.no]=c.title;IN[c.no]=[];
+  for(const k of ["prod","ing","herb"])for(const d of c[k]||[]){
+    let o=byId[d.id];
+    if(!o){o=byId[d.id]=d;d.k=k;d.loc=[];d.prods=[];ALL.push(d)}
+    o.loc.push({n:c.no,g:d.g||"",p:d.p});IN[c.no].push(o);
+  }
+}
+function index(){
+  ALL.sort((a,b)=>["prod","ing","herb"].indexOf(a.k)-["prod","ing","herb"].indexOf(b.k));
+  ALL.forEach(d=>{if(d.k==="prod")d.ing.forEach(([i])=>byId[i]?.prods.push(d))});
+  for(const n in TI)CH.push([n,TI[n],IN[n].some(d=>d.pend)]);
+  ALL.forEach(d=>{
+    d.n=[d.en,...d.ko.split(d.k==="ing"?" ":"\n"),...(d.alt||"").split(" ")].filter(Boolean).map(norm);
+    d.c=cho(d.ko);
+    d.mid=norm(d.k==="prod"?d.loc.map(l=>l.g).join("|")+"|"+d.ing.map(([i])=>byId[i]?byId[i].en+byId[i].ko+(byId[i].alt||""):i).join("|"):d.k==="ing"?d.cls+"|"+d.prods.map(p=>p.ko).join("|"):d.comp||"")+norm(d.loc.map(l=>TI[l.n]).join("|"));
+    d.rest=norm([d.moa||"",d.use||"",d.age||"",...(d.warn||[]).map(w=>w[1]),...(d.key||[]).map(w=>w[1]),...(d.say||[]).map(s=>s[1]+(s[2]||""))].join("|"));
+  });
+}
+const one=(d,t)=>/^[ㄱ-ㅎ]+$/.test(t)?(d.c.startsWith(t)?5:d.c.includes(t)?3:0)
+  :d.n.some(x=>x.startsWith(t))?5:d.n.some(x=>x.includes(t))?4:d.mid.includes(t)?2:d.rest.includes(t)?1:0;
+/* 내용은 영어로 적혀 있어도 한글로 찾을 수 있게 하는 짝 */
+const SYN={와파린:"warfarin",천식:"asthma",고혈압:"htn",당뇨:"dm",심부전:"heartfailure",소화성궤양:"pepticulcer",위궤양:"ulcer",알레르기:"allergy",리튬:"lithium",메토트렉세이트:"methotrexate",광과민:"photosensitivity",크론병:"crohn",스테로이드:"steroid",독감:"influenza",수두:"varicella",임산부:"임부"};
+const raw=one;
+const hit1=(d,t)=>Math.max(raw(d,t),...Object.keys(SYN).filter(k=>t.length>1&&k.startsWith(t)||t.startsWith(k)).map(k=>raw(d,SYN[k])),0);
+const score=d=>{
+  if(!q.trim())return 1;
+  const whole=hit1(d,norm(q)||" "); if(whole>1)return whole;
+  let m=9;for(const t of q.trim().split(/\s+/).map(norm).filter(Boolean))m=Math.min(m,hit1(d,t));
+  return m===9?0:m;
+};
+const say=a=>`<div><h4>복약지도</h4><ul class="say">${a.map(([t,s,w])=>`<li class="${t==="n"?"no":""}">${t==="n"?'<span hidden>피할 것: </span>':""}${esc(s)}${w?`<small>${esc(w)}</small>`:""}</li>`).join("")}</ul></div>`;
+const rows=(a,c)=>`<dl class="${c}">${a.map(([t,s,x])=>`<div class="${x?"x":""}"><dt>${esc(t)}</dt><dd>${c==="warn"?`<ul>${s.split(" · ").map(v=>`<li>${esc(v)}</li>`).join("")}</ul>`:esc(s)}</dd></div>`).join("")}</dl>`;
+/* 최대는 붉은색, 하루 횟수와 간격은 파란색, 1회 용량과 나머지는 검은색 */
+const dc=(v,l,c)=>c||/최대|넘으면/.test(l)?"max":/간격/.test(l)||!/^1회|양쪽 코/.test(l)&&/\d\s?(회|번)|여러 번|한 번|마다/.test(v)?"frq":"";
+const dose=d=>d.dose&&d.dose.length?`<div class="dose">${d.dose.map(([v,l,c])=>`<div class="${dc(v,l,c)}"><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>`:"";
+const where=d=>d.loc.map(l=>`${l.n}장 ${esc(TI[l.n])} · 책 p.${esc(l.p)}`).join("<br>");
+const short=d=>{const a=d.ing.map(([i])=>byId[i]?.en||i);return a.length>3?a.slice(0,2).join(" + ")+` 외 ${a.length-2}`:a.join(" + ")};
+const card=(d,open)=>{
+  const o=`<details id="${esc(d.id)}" ${open?"open":""}><summary>`;
+  if(d.k==="herb")return o+`<h3>${esc(d.ko)}</h3><span class="ko">${esc(d.use||"내용 정리 전")}</span>${dose(d)}</summary><div class="in">
+    ${d.chk?`<p class="chk"><b>확인 필요</b> ${esc(d.chk)}</p>`:""}${d.ref?`<p class="src">${esc(d.ref)} 기준${d.dn?". "+esc(d.dn):""}</p>`:""}
+    ${d.say&&d.say.length?say(d.say):""}${d.comp?`<div><h4>구성 생약</h4><p>${esc(d.comp)}</p></div>`:"<p>아직 허가사항을 넣기 전이에요. 이름과 위치만 있습니다.</p>"}
+    ${d.key&&d.key.length?`<div><h4>주의사항</h4>${rows(d.key,"key")}</div>`:""}
+    <p class="src">${where(d)}${d.src?`<br><a href="${esc(d.src)}">허가사항 원문 보기</a><span class="tag">식약처</span>`:""}</p></div></details>`;
+  if(d.k==="ing")return o+`<h3>${esc(d.en)}</h3><span class="ko">${esc(d.cls)}</span></summary><div class="in">
+    <div><h4>약리기전<span class="tag">일반 약리</span></h4><p>${esc(d.moa)}</p></div>${d.say.length?say(d.say):""}
+    ${d.prods.length?`<div><h4>들어 있는 상품</h4><div class="chips">${d.prods.map(p=>`<a href="#${esc(p.id)}">${esc(p.ko)}</a>`).join("")}</div></div>`:""}
+    <p class="src">${where(d)}</p></div></details>`;
+  return o+`<h3>${esc(d.ko)}</h3><span class="ko">${esc(short(d))}${d.age?" · "+esc(d.age):""}</span>${d.pend?'<span class="tag pd">내용 정리 전</span>':""}
+    ${dose(d)}</summary><div class="in">
+    ${d.pend?"<p>아직 허가사항을 넣기 전이에요. 성분과 위치만 있습니다.</p>":""}${d.chk?`<p class="chk"><b>확인 필요</b> ${esc(d.chk)}</p>`:""}${d.dn?`<p class="src">${esc(d.dn)}</p>`:""}
+    ${d.say.length?say(d.say):""}
+    <div><h4>포함 성분</h4><div class="chips">${d.ing.map(([i,a])=>byId[i]?`<a href="#${esc(i)}">${esc(byId[i].en)}${a?` <b>${esc(a)}</b>`:""}</a>`:`<span>${esc(i)}${a?` <b>${esc(a)}</b>`:""}</span>`).join("")}</div></div>
+    ${d.key.length?`<div><h4>주의사항</h4>${rows(d.key,"key")}
+    ${d.warn?`<details class="full"><summary>전체 보기</summary>${rows(d.warn,"warn")}</details>`:""}</div>`:""}
+    <p class="src">${where(d)}${d.src?`<br><a href="${esc(d.src)}">${esc(d.mf==="허가사항"?"허가사항 원문 보기":d.mf+" 원문 보기")}</a>${d.mf?`<span class="tag">${esc(d.mfn||"식약처")}</span>`:""}`:""}</p></div></details>`;
+};
+/* 챕터 선택칸 너비를 고른 글자에 맞춘다 */
+const ctx=document.createElement("canvas").getContext("2d");
+const fit=()=>{const e=$("ch"),s=getComputedStyle(e);ctx.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;e.style.width=Math.ceil(ctx.measureText(e.selectedOptions[0]?.text||"").width)+38+"px"};
+document.fonts?.ready.then(fit);
+function draw(){
+  const loc=d=>ch===""?d.loc[0]:d.loc.find(l=>l.n===+ch);
+  const hit=(ch===""?ALL:IN[ch]).map(d=>[score(d),d]).filter(([s,d])=>s&&(kind==="all"||d.k===kind));
+  const s=q.trim();if(s)hit.sort((a,b)=>b[0]-a[0]);
+  const g={};for(const h of hit)(g[h[1].k]??=[]).push(h);
+  let order=["prod","ing","herb"].filter(k=>g[k]);
+  if(s)order.sort((a,b)=>g[b][0][0]-g[a][0][0]);
+  $("out").className=order.includes("prod")&&order.length>1?"two":"";
+  const sec=k=>{let last="";return `<section><h2>${KN[k]}<span>${g[k].length}</span></h2>${
+    g[k].slice(0,lim).map(([,d],i)=>{const l=loc(d),u=(ch===""?`${l.n}장 ${TI[l.n]}`+(l.g?" · ":""):"")+l.g,t=!s&&u&&u!==last?`<h5>${esc(last=u)}</h5>`:"";return t+card(d,force!==null?force:target?d.id===target:hit.length<=3||(i===0&&k===order[0]))}).join("")}${
+    g[k].length>lim?`<button type="button" class="more">더 보기 (${g[k].length-lim})</button>`:""}</section>`};
+  const L=order.slice(0,1),R=order.slice(1);
+  $("out").innerHTML=order.length?`<div>${L.map(sec).join("")}</div><div>${R.map(sec).join("")}</div>`
+    :`<p class="none">"${esc(q)}" 검색 결과가 없어요. 이름 일부나 초성만 입력해 보세요.</p>`;
+  $("cnt").textContent=s?`검색 결과 ${hit.length}개`:`전체 ${hit.length}개`;
+  $("tog").textContent=force?"모두 접기":"모두 펼치기";$("tog").hidden=!hit.length;
+  $("clr").hidden=!q;$("ch").classList.toggle("on",ch!=="");
+  fit();
+  document.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===kind));
+}
+const reset=()=>{lim=PAGE;target="";force=null};
+$("q").addEventListener("input",e=>{q=e.target.value;reset();draw();const y=document.querySelector("header").offsetHeight;if(scrollY>y)scrollTo(0,y)});
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)e.target.blur()});
+$("clr").addEventListener("click",()=>{q=$("q").value="";reset();draw();$("q").focus()});
+$("ch").addEventListener("change",e=>{ch=e.target.value;reset();draw()});
+$("tog").addEventListener("click",()=>{force=!force;target="";draw()});
+document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{kind=b.dataset.k;reset();draw()}));
+function go(id){
+  const d=byId[id];if(!d)return;
+  q=$("q").value="";kind="all";ch=$("ch").value="";force=null;target=id;
+  lim=Math.max(PAGE,ALL.filter(x=>x.k===d.k).indexOf(d)+1);
+  draw();$(id).scrollIntoView({block:"start"});
+}
+$("out").addEventListener("click",e=>{
+  if(e.target.closest(".more")){lim+=PAGE;draw();return}
+  const a=e.target.closest('a[href^="#"]');
+  if(a){const id=a.getAttribute("href").slice(1);if(location.hash==="#"+id){e.preventDefault();go(id)}}
+});
+addEventListener("hashchange",()=>go(location.hash.slice(1)));
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({q,kind,ch}));
+const start=async s=>{
+  try{const r=await fetch("drugs.json");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
+  catch{$("cnt").textContent="내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";return}
+  index();
+  $("ch").innerHTML=`<option value="">챕터</option>`+CH.map(([n,t,w])=>`<option value="${n}">${n}장 ${esc(t)}</option>`).join("");
+  if(s&&s.kind){q=$("q").value||s.q||"";$("q").value=q;kind=s.kind;ch=$("ch").value=CH.some(c=>String(c[0])===String(s.ch))?String(s.ch):""}
+  else q=$("q").value;
+  draw();if(!q&&location.hash)go(location.hash.slice(1));
+};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+<style>
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+header{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+.bar{top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px))}
+.w{padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px))}
+main{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+</style>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body>
+</html>
