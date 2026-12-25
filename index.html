@@ -16,10 +16,10 @@
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1420);--ink:light-dark(#141c2b,#edf2fb);--soft:light-dark(#566176,#a3b0c7);--line:light-dark(#dde4ef,#263248);--rule:light-dark(#cdd2da,#3b465a);--band:light-dark(#1f5fd9,#16336f);--field:light-dark(#eaf1ff,#182642);--blue:light-dark(#1f5fd9,#8bb2ff);--red:light-dark(#d62828,#ff7b7b);--glass:light-dark(#ffffffc7,#0e1420c7)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1420);--ink:light-dark(#141c2b,#edf2fb);--soft:light-dark(#566176,#a3b0c7);--line:light-dark(#dde4ef,#263248);--rule:light-dark(#cdd2da,#3b465a);--band:light-dark(#1f5fd9,#16336f);--field:light-dark(#eaf1ff,#182642);--blue:light-dark(#1f5fd9,#8bb2ff);--red:light-dark(#d62828,#ff7b7b);--glass:light-dark(#ffffffc7,#0e1420c7);--gray:light-dark(#f0f2f5,#1d2738);--rose:light-dark(#fdecec,#3b1f28)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-:root{--top:0px;--pad:max(16px,3vw);--mv:.3s cubic-bezier(.4,0,.2,1)}
+:root{--top:0px;--pad:max(16px,3vw);--mv:.3s cubic-bezier(.4,0,.2,1);--sm:.5s cubic-bezier(.4,0,.15,1);--hv:.28s ease}
 html{scroll-padding-top:calc(104px + var(--top))}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 .w{max-width:1160px;margin:auto;padding-inline:max(16px,3vw)}
@@ -32,53 +32,70 @@ button,select,input{font:inherit;color:inherit}
 
 <style>
 /* 제목 줄(66px)은 스크롤하면 올라가고 보기 줄만 위에 남는다. 검색 중에는 둘 다 보인다 */
-header{position:sticky;top:-66px;z-index:5;transition:top .28s ease}
+header{position:sticky;top:-66px;z-index:5;transition:top var(--sm)}
 header>div{background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px)}
 header.typing{top:0}
 .r1{position:relative;height:66px;padding-top:12px}
-h1{font-size:30px;line-height:44px;margin:0 0 0 56px;font-weight:900;letter-spacing:-.03em;color:var(--blue);white-space:nowrap;transition:opacity .2s,transform .32s cubic-bezier(.3,.9,.3,1)}
-.open h1{opacity:0;transform:translateX(28px)}
-.cap{position:absolute;z-index:1;left:0;top:12px;width:44px;max-width:560px;display:flex;height:44px;border-radius:22px;overflow:hidden;background:var(--bg);border:1.5px solid var(--blue);transition:width .32s cubic-bezier(.3,.9,.3,1)}
+h1{font-size:30px;line-height:44px;margin:0 0 0 56px;font-weight:900;letter-spacing:-.03em;color:var(--blue);white-space:nowrap;transition:opacity .4s ease .12s,transform var(--sm)}
+.open h1{opacity:0;transform:translateX(32px);transition:opacity .22s ease,transform var(--sm)}
+/* 칸의 최대 너비는 바깥(.box)이 정해, 늘어나는 끝에서 뚝 멈추지 않는다 */
+.box{position:absolute;z-index:1;left:0;right:0;top:12px;max-width:560px;height:44px;pointer-events:none;container-type:inline-size}
+/* 안쪽(.row)은 처음부터 다 펼친 너비라, 늘어나는 도중에 쳐도 글자 순서가 꼬이지 않는다 */
+.row{display:flex;height:100%;width:calc(100cqw - 3px)}
+.cap{width:44px;height:44px;border-radius:22px;overflow:hidden;overflow:clip;background:var(--bg);border:1.5px solid var(--blue);box-shadow:0 0 0 0 var(--blue);pointer-events:auto;transition:width var(--sm),box-shadow .6s ease}
 .open .cap{width:100%}
 .cap:focus-within{box-shadow:0 0 0 1.5px var(--blue)}
 .cap label{flex:none;width:41px;color:var(--blue);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cap label svg,.jump svg{width:22px;height:22px}
-.cap input{flex:1 0 12px;border:0;background:none;font-size:17px;padding:0 6px;outline:0;appearance:none;opacity:0;transition:opacity .2s}
-.open .cap input{opacity:1}
+.cap input{flex:1 0 12px;border:0;background:none;font-size:17px;padding:0 6px;outline:0;appearance:none;opacity:0;transition:opacity .2s ease}
+.open .cap input{opacity:1;transition:opacity .35s ease .15s}
 .cap input::-webkit-search-cancel-button{display:none}
-.cap button{flex:none;width:44px;border:0;background:none;cursor:pointer;font-size:18px;color:var(--soft);visibility:hidden}
-.open .cap button{visibility:visible}
+.cap button{flex:none;width:44px;border:0;background:none;cursor:pointer;font-size:18px;color:var(--soft);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
+.open .cap button{opacity:1;visibility:visible;transition:opacity .35s ease .2s}
+/* 처음 열 때 한 번: 원은 살짝 커지고, 돋보기는 옅게, 제목은 왼쪽으로 들어오며 나타난다 */
+@keyframes grow{from{transform:scale(.78);opacity:0}}@keyframes show{from{opacity:0}}@keyframes left{from{opacity:0;transform:translateX(32px)}}
+.intro .cap{animation:grow .6s cubic-bezier(.2,.8,.2,1) both}
+.intro .cap svg{animation:show .6s ease .25s both}
+.intro h1{animation:left .7s cubic-bezier(.2,.7,.2,1) .15s both}
 .fil .jump{width:0;padding:0;overflow:hidden;visibility:hidden;color:var(--blue);display:grid;place-items:center;transition:width .25s ease}
 .stuck:not(.typing) .jump{width:40px;visibility:visible}
-.fil{display:flex;align-items:center;gap:2px;margin-left:-8px;height:48px}
-.fil button,.fil select{height:44px;border:0;background:none;padding:0 8px;cursor:pointer;font-weight:700;font-size:17px;color:var(--ink)}
+.fil{display:flex;align-items:center;margin-left:-6px;height:48px}
+.tabs{position:relative;display:flex;flex:none}
+.tabs i{position:absolute;left:0;bottom:3px;width:0;height:3px;border-radius:2px;background:var(--blue);pointer-events:none}
+.tabs i.go{transition:transform .4s cubic-bezier(.4,0,.15,1),width .4s cubic-bezier(.4,0,.15,1)}
+.fil button,.fil select{height:44px;border:0;background:none;padding:0 6px;cursor:pointer;font-weight:700;font-size:17px;color:var(--ink);transition:color var(--hv)}
 .fil button{flex:none}
-.fil button[aria-pressed=true],.fil select.on{color:var(--blue)}
-.fil select{flex:0 1 auto;max-width:360px;padding-right:26px;appearance:none;text-overflow:ellipsis;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%237a869c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center/12px}
+.fil button[aria-pressed=true]{color:var(--blue)}
+.sel{position:relative;flex:0 1 auto;margin-left:14px;color:var(--ink);transition:color var(--hv)}
+.sel::after{content:"";position:absolute;right:10px;top:16px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.sel.on{color:var(--blue)}
+.fil select{display:block;max-width:min(100%,360px);padding-right:26px;appearance:none;text-overflow:ellipsis;color:inherit}
 .fil select:focus,.fil select:focus-visible{outline:none}
 .fil select,.fil button{-webkit-tap-highlight-color:transparent}
 .fil option{background:var(--bg);color:var(--ink)}
 </style>
-<header id="hd"><div><div class="w"><div class="r1">
-    <div class="cap">
+<header id="hd" class="intro"><div><div class="w"><div class="r1">
+    <div class="box"><div class="cap"><div class="row">
       <label for="q"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></label>
       <input id="q" type="search" aria-label="약 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <button id="clr" type="button" aria-label="검색어 지우기, 검색창 닫기">✕</button>
-    </div>
+    </div></div></div>
     <h1>OTC note</h1>
   </div></div></div>
   <div><div class="w"><div class="fil" role="group" aria-label="보기 범위">
     <button type="button" class="jump" id="jump" aria-label="검색창 열기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></button>
-    <button type="button" data-k="all">전체</button><button type="button" data-k="ing">성분</button><button type="button" data-k="prod">상품</button><button type="button" data-k="herb">한약</button>
-    <select id="ch" aria-label="분류 선택"></select>
+    <div class="tabs"><button type="button" data-k="all">전체</button><button type="button" data-k="ing">성분</button><button type="button" data-k="prod">상품</button><button type="button" data-k="herb">한약</button><i id="ln"></i></div>
+    <div class="sel"><select id="ch" aria-label="분류 선택"></select></div>
   </div></div></div>
 </header>
 
 <style>
 main{padding-block:8px 72px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;color:var(--soft)}
-.top div{display:flex;gap:16px}
-.top button,.more{border:0;background:none;text-decoration:underline;text-underline-offset:4px;height:44px;cursor:pointer;color:var(--ink)}
+.top div{display:flex;gap:8px;flex:none}
+.top button{height:44px;padding:0 15px;border:1px solid var(--line);border-radius:22px;background:none;font-size:15px;white-space:nowrap;cursor:pointer;color:var(--ink);transition:background-color var(--hv)}
+@media(max-width:350px){.top button{padding:0 11px}.sel{margin-left:6px}}
+.more{border:0;background:none;text-decoration:underline;text-underline-offset:4px;height:44px;cursor:pointer;color:var(--ink)}
 #out{display:grid;gap:8px 48px;overflow-anchor:none}  /* 다시 그릴 때 브라우저가 화면 위치를 멋대로 옮기지 않게 */
 @media(min-width:900px){#out.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 h2{font-size:22px;margin:14px 0 6px;font-weight:700}
@@ -106,8 +123,8 @@ ul{list-style:none;margin:0;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px;border-radius:22px;border:1px solid var(--line);color:var(--blue);text-decoration:none;line-height:1.25}
 .chips span{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px;border-radius:22px;border:1px dashed var(--line);line-height:1.25}
+.chips b{flex:none;max-width:60%}
 .pd{color:var(--soft);margin-left:6px}
-.chips a:hover{background:var(--field)}
 .warn{display:grid;gap:10px;margin:0}
 .warn dt{font-weight:700}.warn .x dt{color:var(--red)}
 .warn dd{margin:0;font-size:15px}
@@ -118,12 +135,21 @@ ul{list-style:none;margin:0;padding:0}
 .full{border:0;margin-top:6px}.full summary{padding:10px 34px 10px 0;font-size:15px;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 .full>summary::after{top:14px;border-color:var(--soft)}
 /* 소분류 제목은 보기 줄 바로 밑에 붙어 남고, 그 묶음이 끝나면 다음 제목이 밀어 올린다 */
-h5{margin:0 calc(-1*var(--pad));padding:0 var(--pad);font-size:15px;position:sticky;top:calc(47px + var(--top));z-index:2;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);transition:top .28s ease}
+h5{margin:0 calc(-1*var(--pad));padding:4px var(--pad);font-size:15px;position:sticky;top:calc(47px + var(--top));z-index:2;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);transition:top var(--sm)}
 .typing~main h5{top:calc(113px + var(--top))}
 @media(min-width:900px){.two h5{margin-inline:-16px;padding-inline:16px}}
-h5 button{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:10px 34px 10px 0;position:relative;border:0;background:none;text-align:left;font-weight:700;line-height:1.35;color:var(--blue);cursor:pointer;-webkit-tap-highlight-color:transparent}
-h5 span{font-weight:400;color:var(--soft)}
-h5 button::after{content:"";position:absolute;right:9px;top:50%;margin-top:-7px;width:8px;height:8px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--mv)}
+/* 커서를 올렸을 때. 손으로 누르는 화면에서는 색이 남지 않게 뺀다 */
+h3,.full summary,.more,.src a{transition:color var(--hv)}
+.chips a,.dose div{transition:background-color var(--hv)}
+@media(hover:hover){
+  .fil button:hover,.sel:hover,summary:hover>h3,.full summary:hover,.more:hover,.src a:hover{color:var(--blue)}
+  .top button:hover,.dose div:hover{background:var(--gray)}
+  h5 button:hover,.chips a:hover,.dose .frq:hover{background:var(--field)}
+  .dose .max:hover{background:var(--rose)}
+}
+h5 button{display:flex;align-items:center;gap:8px;width:calc(100% + 20px);min-height:44px;margin:0 -10px;padding:8px 44px 8px 10px;position:relative;border:0;border-radius:12px;background:none;transition:background-color var(--hv);text-align:left;font-weight:700;line-height:1.35;color:var(--blue);cursor:pointer;-webkit-tap-highlight-color:transparent}
+h5 span{flex:none;font-weight:400;color:var(--soft)}
+h5 button::after{content:"";position:absolute;right:19px;top:50%;margin-top:-7px;width:8px;height:8px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--mv)}
 h5 [aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
 .grp+.grp{border-top:1px solid var(--line)}
 .grp:has([aria-expanded=true])+.grp{border-top-color:transparent;margin-top:14px}
@@ -151,7 +177,7 @@ const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-0xac00;return n>=0&&n<11172?CHO[Math.floor(n/588)]:""}).join("");
 const KN={prod:"상품",ing:"성분",herb:"한약제제"};
 const byId={},ALL=[],CH=[],TI={},KW={},IN={};
-let q="",kind="all",ch="",lim=PAGE,target="",force=null,fold=false;
+let q="",kind="all",ch="",lim=PAGE,target="",force=null,fold=true;  /* 처음에는 모두 접힌 상태 */
 const flip=new Set();  /* 소분류별로 기본 상태(fold)와 반대인 것 */
 const shut=x=>fold!==flip.has(x), turn=x=>flip.has(x)?flip.delete(x):flip.add(x);
 const unit=(d,c)=>{const l=c===""?d.loc[0]:d.loc.find(l=>l.n===+c);return (c===""?`${l.n} ${TI[l.n]}`+(l.g?" · ":""):"")+l.g};
@@ -218,7 +244,10 @@ const card=(d,open)=>{
 /* 분류 선택칸 너비를 고른 글자에 맞춘다 */
 const ctx=document.createElement("canvas").getContext("2d");
 const fit=()=>{const e=$("ch"),s=getComputedStyle(e);ctx.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;e.style.width=Math.ceil(ctx.measureText(e.selectedOptions[0]?.text||"").width)+38+"px"};
-document.fonts?.ready.then(fit);
+/* 고른 보기 밑의 막대. 처음에는 제자리에 두고, 그다음부터 미끄러진다 */
+const bar=()=>{const b=document.querySelector("[data-k][aria-pressed=true]"),l=$("ln");if(!b)return;l.style.width=b.offsetWidth-12+"px";l.style.transform=`translateX(${b.offsetLeft+6}px)`;requestAnimationFrame(()=>requestAnimationFrame(()=>l.classList.add("go")))};
+document.fonts?.ready.then(()=>{fit();bar()});
+setTimeout(()=>$("hd").classList.remove("intro"),1100);
 /* 움직임: 칸 높이가 늘고 줄며 아래 글자를 밀고, 안쪽 글자는 살짝 미끄러지며 나타난다.
    화면 밖으로 긴 칸은 보이는 만큼만 움직여 속도가 늘 같다. 동작 줄이기 설정이면 바로 바뀐다 */
 const calm=matchMedia("(prefers-reduced-motion:reduce)"),MV={duration:300,easing:"cubic-bezier(.4,0,.2,1)",fill:"both"},runs=new Map();
@@ -293,15 +322,16 @@ function draw(keep){
     :`<p class="none">"${esc(q)}" 검색 결과가 없어요. 이름 일부나 초성만 입력해 보세요.</p>`;
   $("cnt").textContent=s?`검색 결과 ${hit.length}개`:`전체 ${hit.length}개`;
   $("tog").hidden=$("fold").hidden=!hit.length;
-  $("hd").classList.toggle("open",!!q||document.activeElement===$("q"));$("ch").classList.toggle("on",ch!=="");
+  $("hd").classList.toggle("open",!!q||document.activeElement===$("q"));$("ch").parentElement.classList.toggle("on",ch!=="");
   fit();
   document.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===kind));
+  bar();
 }
 const reset=()=>{lim=PAGE;target="";force=null};
 const hd=$("hd");
 $("q").addEventListener("input",e=>{q=e.target.value;reset();draw();if(scrollY)scrollTo(0,0)});
 $("q").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key==="Escape")&&!e.isComposing)e.target.blur()});
-$("q").addEventListener("focus",()=>hd.classList.add("open","typing"));
+$("q").addEventListener("focus",()=>{hd.classList.remove("intro");hd.classList.add("open","typing")});
 $("q").addEventListener("blur",()=>{hd.classList.remove("typing");if(!q)hd.classList.remove("open")});
 $("clr").addEventListener("pointerdown",e=>e.preventDefault());
 $("clr").addEventListener("click",()=>{if(q){q=$("q").value="";reset();draw();$("q").focus()}else{$("q").blur();hd.classList.remove("open")}});
