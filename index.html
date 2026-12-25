@@ -14,16 +14,30 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="preload" href="drugs.json?v=59cf5d42" as="fetch" crossorigin>
+<link rel="preload" href="note-400.woff2?v=88f4ff49" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="note-500.woff2?v=5e04b875" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="note-700.woff2?v=e6bcb06c" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="note-900.woff2?v=790755ed" as="font" type="font/woff2" crossorigin>
+<style>
+/* OTC Note Sans: Pretendard 1.3.9에서 이 노트에 쓰는 글자만 남긴 글꼴. SIL Open Font License 1.1 (https://openfontlicense.org)
+   Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard), with Reserved Font Name 'Pretendard'.
+   Adobe(Source), The Inter Project Authors(Inter), The M+ FONTS Project Authors(M PLUS 1)의 글꼴을 바탕으로 함 */
+@font-face{font-family:"OTC Note Sans";font-weight:400;font-display:swap;src:url(note-400.woff2?v=88f4ff49) format("woff2")}
+@font-face{font-family:"OTC Note Sans";font-weight:500;font-display:swap;src:url(note-500.woff2?v=5e04b875) format("woff2")}
+@font-face{font-family:"OTC Note Sans";font-weight:700;font-display:swap;src:url(note-700.woff2?v=e6bcb06c) format("woff2")}
+@font-face{font-family:"OTC Note Sans";font-weight:900;font-display:swap;src:url(note-900.woff2?v=790755ed) format("woff2")}
+</style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1420);--ink:light-dark(#141c2b,#edf2fb);--soft:light-dark(#566176,#a3b0c7);--line:light-dark(#dde4ef,#263248);--rule:light-dark(#cdd2da,#3b465a);--band:light-dark(#1f5fd9,#16336f);--field:light-dark(#eaf1ff,#182642);--blue:light-dark(#1f5fd9,#8bb2ff);--red:light-dark(#d62828,#ff7b7b);--glass:light-dark(#ffffffc7,#0e1420c7);--gray:light-dark(#f0f2f5,#1d2738);--rose:light-dark(#fdecec,#3b1f28)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-:root{--top:0px;--pad:max(16px,3vw);--mv:.3s cubic-bezier(.4,0,.2,1);--sm:.5s cubic-bezier(.4,0,.15,1);--hv:.28s ease}
+:root{--top:0px;--pad:max(16px,3vw);--mv:.26s cubic-bezier(.4,0,.2,1);--sm:.42s cubic-bezier(.4,0,.15,1);--hv:.25s ease;--blur:saturate(1.6) blur(16px)}
 html{scroll-padding-top:calc(104px + var(--top))}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "OTC Note Sans",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 .w{max-width:1160px;margin:auto;padding-inline:max(16px,3vw)}
 button,select,input{font:inherit;color:inherit}
+button,select,summary,a{touch-action:manipulation}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -31,40 +45,51 @@ button,select,input{font:inherit;color:inherit}
 <body>
 
 <style>
-/* 제목 줄(66px)은 스크롤하면 올라가고 보기 줄만 위에 남는다. 검색 중에는 둘 다 보인다 */
-header{position:sticky;top:-66px;z-index:5;transition:top var(--sm)}
-header>div{background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px)}
+/* 제목 줄(66px)은 스크롤하면 올라가고 보기 줄만 위에 남는다. 검색 중에는 둘 다 보인다.
+   움직임에는 transform과 opacity만 쓴다. 화면 배치를 다시 계산하지 않아서 느린 기기에서도 끊기지 않는다 */
+header{position:sticky;top:-66px;z-index:5}
 header.typing{top:0}
-.r1{position:relative;height:66px;padding-top:12px}
-h1{font-size:30px;line-height:44px;margin:0 0 0 56px;font-weight:900;letter-spacing:-.03em;color:var(--blue);white-space:nowrap;transition:opacity .4s ease .12s,transform var(--sm)}
-.open h1{opacity:0;transform:translateX(32px);transition:opacity .22s ease,transform var(--sm)}
-/* 칸의 최대 너비는 바깥(.box)이 정해, 늘어나는 끝에서 뚝 멈추지 않는다 */
-.box{position:absolute;z-index:1;left:0;right:0;top:12px;max-width:560px;height:44px;pointer-events:none;container-type:inline-size}
-/* 안쪽(.row)은 처음부터 다 펼친 너비라, 늘어나는 도중에 쳐도 글자 순서가 꼬이지 않는다 */
-.row{display:flex;height:100%;width:calc(100cqw - 3px)}
-.cap{width:44px;height:44px;border-radius:22px;overflow:hidden;overflow:clip;background:var(--bg);border:1.5px solid var(--blue);box-shadow:0 0 0 0 var(--blue);pointer-events:auto;transition:width var(--sm),box-shadow .6s ease}
-.open .cap{width:100%}
-.cap:focus-within{box-shadow:0 0 0 1.5px var(--blue)}
-.cap label{flex:none;width:41px;color:var(--blue);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cap label svg,.jump svg{width:22px;height:22px}
-.cap input{flex:1 0 12px;border:0;background:none;font-size:17px;padding:0 6px;outline:0;appearance:none;opacity:0;transition:opacity .2s ease}
-.open .cap input{opacity:1;transition:opacity .35s ease .15s}
-.cap input::-webkit-search-cancel-button{display:none}
-.cap button{flex:none;width:44px;border:0;background:none;cursor:pointer;font-size:18px;color:var(--soft);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
-.open .cap button{opacity:1;visibility:visible;transition:opacity .35s ease .2s}
-/* 처음 열 때 한 번: 원은 살짝 커지고, 돋보기는 옅게, 제목은 왼쪽으로 들어오며 나타난다 */
-@keyframes grow{from{transform:scale(.78);opacity:0}}@keyframes show{from{opacity:0}}@keyframes left{from{opacity:0;transform:translateX(32px)}}
-.intro .cap{animation:grow .6s cubic-bezier(.2,.8,.2,1) both}
-.intro .cap svg{animation:show .6s ease .25s both}
-.intro h1{animation:left .7s cubic-bezier(.2,.7,.2,1) .15s both}
-.fil .jump{width:0;padding:0;overflow:hidden;visibility:hidden;color:var(--blue);display:grid;place-items:center;transition:width .25s ease}
-.stuck:not(.typing) .jump{width:40px;visibility:visible}
-.fil{display:flex;align-items:center;margin-left:-6px;height:48px}
+header>div{background:var(--bg)}
+/* 흐림은 밑으로 글자가 지나갈 때만 건다. 여러 칸에 늘 걸어 두면 화면 전체가 느려진다 */
+.stuck>.g2,.stuck.typing>.g1{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+/* 다시 올라와 보일 때 돋보기와 제목이 함께 나타난다 */
+.r1{position:relative;height:66px;padding-top:12px;transition:opacity .45s ease}
+.stuck:not(.typing) .r1{opacity:0;transition-duration:.2s}
+h1{width:max-content;font-size:30px;line-height:44px;margin:0 0 0 56px;font-weight:900;letter-spacing:-.03em;color:var(--blue);white-space:nowrap;transition:opacity .34s ease .1s,transform var(--sm)}
+.open h1{opacity:0;transform:translateX(32px);transition:opacity .2s ease,transform var(--sm)}
+/* 검색창은 처음부터 다 펼친 크기다. .cap이 왼쪽에 밀려 있어 원만 보이다가 오른쪽으로 나오고,
+   안쪽 .row는 그만큼 반대로 움직여 돋보기와 글자는 제자리에 있다 */
+.box{position:absolute;z-index:1;left:0;right:0;top:12px;max-width:560px;height:44px;border-radius:22px;overflow:hidden;overflow:clip;pointer-events:none}
+.cap,.row{position:absolute;inset:0;transition:transform var(--sm)}
+.cap{border-radius:0 22px 22px 0;overflow:hidden;overflow:clip;background:var(--bg);pointer-events:auto;transform:translateX(calc(44px - 100%))}
+.row{display:flex;transform:translateX(calc(100% - 44px))}
+.open .cap,.open .row{transform:translateX(0)}
+/* 테두리: 왼쪽 반원은 .hf에, 나머지는 .cap에 그린다. ::before는 늘 보이는 얇은 선이고,
+   ::after는 조금 크게 두어 가려 놓은 굵은 선이다. 검색 중에는 제 크기로 줄어들며 안쪽으로 나와 서서히 굵어진다 */
+.hf{position:absolute;z-index:1;left:0;top:0;width:22px;height:44px;border-radius:22px 0 0 22px;overflow:hidden;overflow:clip;pointer-events:none}
+.hf::before,.hf::after,.cap::before,.cap::after{content:"";box-sizing:border-box;position:absolute;z-index:1;inset:0 -22px 0 0;border:1.5px solid var(--blue);border-radius:22px;pointer-events:none}
+.cap::before,.cap::after{inset:0 0 0 -60px}
+.hf::after,.cap::after{border-width:3px;transform:scale(1.12);transition:transform .5s ease}
+.cap::after{transform-origin:calc(100% - 22px) 50%}
+.typing .hf::after,.typing .cap::after{transform:scale(1)}
+#mag{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--blue);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#mag:focus-visible{outline-offset:-6px}
+#mag svg,.jump svg{width:22px;height:22px}
+#q{flex:1;height:44px;border:0;background:none;font-size:17px;padding:0 20px 0 5px;outline:0;appearance:none}
+#q::-webkit-search-cancel-button{display:none}
+/* 처음 열 때 한 번: 원과 돋보기는 함께, 제목은 왼쪽으로 들어오며 나타난다 */
+@keyframes show{from{opacity:0}}@keyframes left{from{opacity:0;transform:translateX(32px)}}
+.intro .box{animation:show .55s ease both}
+.intro h1{animation:left .6s cubic-bezier(.2,.7,.2,1) .06s both}
+.fil{position:relative;display:flex;align-items:center;margin-left:-6px;height:48px}
+.nav .fil{padding-left:40px}
 .tabs{position:relative;display:flex;flex:none}
 .tabs i{position:absolute;left:0;bottom:3px;width:0;height:3px;border-radius:2px;background:var(--blue);pointer-events:none}
-.tabs i.go{transition:transform .4s cubic-bezier(.4,0,.15,1),width .4s cubic-bezier(.4,0,.15,1)}
+.tabs i.run{transition:transform .32s cubic-bezier(.4,0,.15,1)}
 .fil button,.fil select{height:44px;border:0;background:none;padding:0 6px;cursor:pointer;font-weight:700;font-size:17px;color:var(--ink);transition:color var(--hv)}
 .fil button{flex:none}
+.fil .jump{position:absolute;left:0;top:2px;width:40px;padding:0;color:var(--blue);display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .15s ease,visibility 0s .15s}
+.nav .fil .jump{opacity:1;visibility:visible;transition:opacity .25s ease}
 .fil button[aria-pressed=true]{color:var(--blue)}
 .sel{position:relative;flex:0 1 auto;margin-left:14px;color:var(--ink);transition:color var(--hv)}
 .sel::after{content:"";position:absolute;right:10px;top:16px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
@@ -74,33 +99,34 @@ h1{font-size:30px;line-height:44px;margin:0 0 0 56px;font-weight:900;letter-spac
 .fil select,.fil button{-webkit-tap-highlight-color:transparent}
 .fil option{background:var(--bg);color:var(--ink)}
 </style>
-<header id="hd" class="intro"><div><div class="w"><div class="r1">
-    <div class="box"><div class="cap"><div class="row">
-      <label for="q"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></label>
+<header id="hd" class="intro">
+  <div class="g1"><div class="w"><div class="r1">
+    <div class="box"><i class="hf"></i><div class="cap"><div class="row">
+      <button type="button" id="mag" aria-label="검색 열기" aria-expanded="false" aria-controls="q"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></button>
       <input id="q" type="search" aria-label="약 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-      <button id="clr" type="button" aria-label="검색어 지우기, 검색창 닫기">✕</button>
     </div></div></div>
     <h1>OTC note</h1>
   </div></div></div>
-  <div><div class="w"><div class="fil" role="group" aria-label="보기 범위">
-    <button type="button" class="jump" id="jump" aria-label="검색창 열기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></button>
-    <div class="tabs"><button type="button" data-k="all">전체</button><button type="button" data-k="ing">성분</button><button type="button" data-k="prod">상품</button><button type="button" data-k="herb">한약</button><i id="ln"></i></div>
-    <div class="sel"><select id="ch" aria-label="분류 선택"></select></div>
+  <div class="g2"><div class="w"><div class="fil" id="fil" role="group" aria-label="보기 범위">
+    <button type="button" class="jump" id="jump" aria-label="검색 열기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></button>
+    <div class="tabs" id="tabs"><button type="button" data-k="all" aria-pressed="true">전체</button><button type="button" data-k="ing">성분</button><button type="button" data-k="prod">상품</button><button type="button" data-k="herb">한약</button><i id="ln"></i></div>
+    <div class="sel" id="sel"><select id="ch" aria-label="분류 선택"><option value="">분류</option></select></div>
   </div></div></div>
 </header>
 
 <style>
-main{padding-block:8px 72px}
+main{padding-block:8px 72px;overflow:clip}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;color:var(--soft)}
 .top div{display:flex;gap:8px;flex:none}
 .top button{height:44px;padding:0 15px;border:1px solid var(--line);border-radius:22px;background:none;font-size:15px;white-space:nowrap;cursor:pointer;color:var(--ink);transition:background-color var(--hv)}
 @media(max-width:350px){.top button{padding:0 11px}.sel{margin-left:6px}}
-.more{border:0;background:none;text-decoration:underline;text-underline-offset:4px;height:44px;cursor:pointer;color:var(--ink)}
+.more{display:block;width:100%;padding:0;text-align:left;border:0;background:none;text-decoration:underline;text-underline-offset:4px;height:44px;cursor:pointer;color:var(--ink)}
+.more[hidden]{display:none}
 #out{display:grid;gap:8px 48px;overflow-anchor:none}  /* 다시 그릴 때 브라우저가 화면 위치를 멋대로 옮기지 않게 */
 @media(min-width:900px){#out.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
-h2{font-size:22px;margin:14px 0 6px;font-weight:700}
+h2{font-size:22px;margin:0;padding:14px 0 6px;font-weight:700}
 h2 span{font-weight:400;color:var(--soft);font-size:16px;margin-left:6px}
-details{border-top:1px solid var(--line)}
+details{position:relative;border-top:1px solid var(--line)}
 .src a{color:inherit}
 .gi>details:last-of-type{border-bottom:1px solid var(--line)}
 summary{list-style:none;cursor:pointer;padding:16px 34px 16px 0;position:relative}
@@ -134,10 +160,24 @@ ul{list-style:none;margin:0;padding:0}
 .key dt{font-weight:700}.key .x dt{color:var(--red)}.key dd{margin:0}
 .full{border:0;margin-top:6px}.full summary{padding:10px 34px 10px 0;font-size:15px;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 .full>summary::after{top:14px;border-color:var(--soft)}
-/* 소분류 제목은 보기 줄 바로 밑에 붙어 남고, 그 묶음이 끝나면 다음 제목이 밀어 올린다 */
-h5{margin:0 calc(-1*var(--pad));padding:4px var(--pad);font-size:15px;position:sticky;top:calc(47px + var(--top));z-index:2;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);transition:top var(--sm)}
-.typing~main h5{top:calc(113px + var(--top))}
-@media(min-width:900px){.two h5{margin-inline:-16px;padding-inline:16px}}
+/* 소분류 제목. 펼친 것만 보기 줄 바로 밑에 붙어 남고, 그 묶음이 끝나면 다음 제목이 밀어 올린다 */
+.grp{position:relative}
+.grp.on{padding-bottom:14px}
+h5{position:relative;margin:0 calc(-1*var(--pad));padding:4px var(--pad);font-size:15px}
+.sk{position:sticky;top:calc(47px + var(--top));z-index:2;background:var(--bg)}
+.typing~main .sk{top:calc(113px + var(--top))}
+.sk.pin{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.grp+.grp>h5{padding-top:5px}
+.grp+.grp>h5::before{content:"";position:absolute;left:var(--pad);right:var(--pad);top:0;height:1px;background:var(--line)}
+.grp.on+.grp>h5::before,.pin::before{opacity:0}
+@media(min-width:900px){.two h5{--pad:16px}}
+/* 접히는 동안: 내용은 자리를 비운 채 떠서 사라지고, 아래 칸들이 그 위로 올라온다 */
+.shut>:not(summary),.off>.gb{position:absolute;left:0;right:0;overflow:hidden}
+/* 미끄러지는 칸은 흰 바탕으로 밑의 글자를 가린다. 칸 사이 틈과 맨 끝 칸 아래도 함께 가린다 */
+.mv{background:var(--bg)}
+.go::after{content:"";position:absolute;left:0;right:0;top:100%;height:24px;background:var(--bg)}
+details.go:last-of-type::after{top:calc(100% + 1px)}
+.end::after{height:100vh}
 /* 커서를 올렸을 때. 손으로 누르는 화면에서는 색이 남지 않게 뺀다 */
 h3,.full summary,.more,.src a{transition:color var(--hv)}
 .chips a,.dose div{transition:background-color var(--hv)}
@@ -151,8 +191,6 @@ h5 button{display:flex;align-items:center;gap:8px;width:calc(100% + 20px);min-he
 h5 span{flex:none;font-weight:400;color:var(--soft)}
 h5 button::after{content:"";position:absolute;right:19px;top:50%;margin-top:-7px;width:8px;height:8px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--mv)}
 h5 [aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
-.grp+.grp{border-top:1px solid var(--line)}
-.grp:has([aria-expanded=true])+.grp{border-top-color:transparent;margin-top:14px}
 /* 다시 그린 화살표도 이전 방향에서 돌아 나오게 */
 @keyframes up{from{transform:rotate(45deg)}}@keyframes down{from{transform:translateY(4px) rotate(225deg)}}
 .turn>summary::after,h5 .turn::after{animation:down var(--mv)}
@@ -163,7 +201,7 @@ h5 [aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
 .none{padding:40px 0;font-size:18px}
 </style>
 <main class="w">
-  <div class="top"><span id="cnt" aria-live="polite">불러오는 중</span><div><button type="button" id="fold">모두 접기</button><button type="button" id="tog">모두 펼치기</button></div></div>
+  <div class="top" id="top"><span id="cnt" aria-live="polite">불러오는 중</span><div><button type="button" id="fold">모두 접기</button><button type="button" id="tog">모두 펼치기</button></div></div>
   <div id="out"></div>
 </main>
 
@@ -171,49 +209,60 @@ h5 [aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
 {
 /* 내용은 drugs.json 한 파일에 분류별로 있음 */
 const $=i=>document.getElementById(i), PAGE=60;
+const hd=$("hd"),inp=$("q"),mag=$("mag"),fil=$("fil"),tabs=$("tabs"),sel=$("sel"),out=$("out");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const norm=s=>s.normalize("NFC").toLowerCase().replace(/[\s\-~·.,()]/g,"");
 const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-0xac00;return n>=0&&n<11172?CHO[Math.floor(n/588)]:""}).join("");
-const KN={prod:"상품",ing:"성분",herb:"한약제제"};
+const KS=["prod","ing","herb"],KN={prod:"상품",ing:"성분",herb:"한약제제"};
 const byId={},ALL=[],CH=[],TI={},KW={},IN={};
-let q="",kind="all",ch="",lim=PAGE,target="",force=null,fold=true;  /* 처음에는 모두 접힌 상태 */
+let q="",kind="all",ch="",target="",force=null,fold=true;  /* 처음에는 모두 접힌 상태 */
 const flip=new Set();  /* 소분류별로 기본 상태(fold)와 반대인 것 */
 const shut=x=>fold!==flip.has(x), turn=x=>flip.has(x)?flip.delete(x):flip.add(x);
 const unit=(d,c)=>{const l=c===""?d.loc[0]:d.loc.find(l=>l.n===+c);return (c===""?`${l.n} ${TI[l.n]}`+(l.g?" · ":""):"")+l.g};
-const opened=()=>new Set([...document.querySelectorAll("#out details[id][open]:not(.shut)")].map(e=>e.id));
 
+/* ── 내용 읽기 */
 function add(c){
   TI[c.no]=c.title;KW[c.no]=c.kw||"";IN[c.no]=[];
-  for(const k of ["prod","ing","herb"])for(const d of c[k]||[]){
+  for(const k of KS)for(const d of c[k]||[]){
     let o=byId[d.id];
     if(!o){o=byId[d.id]=d;d.k=k;d.loc=[];d.prods=[];ALL.push(d)}
     if(!o.loc.some(l=>l.n===c.no)){o.loc.push({n:c.no,g:d.g||""});IN[c.no].push(o)}
   }
 }
-function index(){
-  ALL.sort((a,b)=>["prod","ing","herb"].indexOf(a.k)-["prod","ing","herb"].indexOf(b.k));
-  ALL.forEach(d=>{if(d.k==="prod")d.ing.forEach(([i])=>byId[i]?.prods.push(d))});
-  for(const n in TI)CH.push([n,TI[n],IN[n].some(d=>d.pend)]);
-  ALL.forEach(d=>{
+function link(){
+  ALL.sort((a,b)=>KS.indexOf(a.k)-KS.indexOf(b.k));
+  for(const d of ALL)if(d.k==="prod")for(const [i] of d.ing)byId[i]?.prods.push(d);
+  for(const n in TI)CH.push([n,TI[n]]);
+}
+/* 검색용 글자 모음은 첫 화면이 뜬 뒤 틈틈이 만든다. 그 전에 검색하면 남은 것을 그때 다 만든다 */
+let made=0;
+function index(n){
+  for(;n>0&&made<ALL.length;n--,made++){
+    const d=ALL[made];
     d.n=[d.en,...d.ko.split(d.k==="ing"?" ":"\n"),...(d.alt||"").split(" ")].filter(Boolean).map(norm);
     d.c=cho(d.ko);
     d.mid=norm(d.k==="prod"?d.loc.map(l=>l.g).join("|")+"|"+d.ing.map(([i])=>byId[i]?byId[i].en+byId[i].ko+(byId[i].alt||""):i).join("|"):d.k==="ing"?d.cls+"|"+d.prods.map(p=>p.ko).join("|"):d.comp||"")+norm(d.loc.map(l=>TI[l.n]+"|"+KW[l.n]).join("|"));
     d.rest=norm([d.rx||"",d.dn||"",d.moa||"",d.use||"",d.age||"",...(d.warn||[]).map(w=>w[1]),...(d.key||[]).map(w=>w[1]),...(d.say||[]).map(s=>s[1]+(s[2]||""))].join("|"));
-  });
+  }
+  return made<ALL.length;
 }
-const one=(d,t)=>/^[ㄱ-ㅎ]+$/.test(t)?(d.c.startsWith(t)?5:d.c.includes(t)?3:0)
-  :d.n.some(x=>x.startsWith(t))?5:d.n.some(x=>x.includes(t))?4:d.mid.includes(t)?2:d.rest.includes(t)?1:0;
+const idle=self.requestIdleCallback||(f=>setTimeout(f,40)), warm=()=>idle(()=>{if(index(60))warm()});
+
+/* ── 검색 */
 /* 내용은 영어로 적혀 있어도 한글로 찾을 수 있게 하는 짝 */
 const SYN={와파린:"warfarin",천식:"asthma",고혈압:"htn",당뇨:"dm",심부전:"heartfailure",소화성궤양:"pepticulcer",위궤양:"ulcer",알레르기:"allergy",리튬:"lithium",메토트렉세이트:"methotrexate",광과민:"photosensitivity",크론병:"crohn",스테로이드:"steroid",독감:"influenza",수두:"varicella",임산부:"임부"};
-const raw=one;
-const hit1=(d,t)=>Math.max(raw(d,t),...Object.keys(SYN).filter(k=>t.length>1&&k.startsWith(t)||t.startsWith(k)).map(k=>raw(d,SYN[k])),0);
-const score=d=>{
-  if(!q.trim())return 1;
-  const whole=hit1(d,norm(q)||" "); if(whole>1)return whole;
-  let m=9;for(const t of q.trim().split(/\s+/).map(norm).filter(Boolean))m=Math.min(m,hit1(d,t));
-  return m===9?0:m;
-};
+const words=t=>[t,...Object.keys(SYN).filter(k=>t.length>1&&k.startsWith(t)||t.startsWith(k)).map(k=>SYN[k])].map(t=>[t,/^[ㄱ-ㅎ]+$/.test(t)]);
+const one=(d,t,j)=>j?(d.c.startsWith(t)?5:d.c.includes(t)?3:0)
+  :d.n.some(x=>x.startsWith(t))?5:d.n.some(x=>x.includes(t))?4:d.mid.includes(t)?2:d.rest.includes(t)?1:0;
+const best=(d,W)=>{let m=0;for(const [t,j] of W){m=Math.max(m,one(d,t,j));if(m===5)break}return m};
+function finder(s){
+  index(Infinity);
+  const whole=words(norm(s)||" "),parts=s.split(/\s+/).map(norm).filter(Boolean).map(words);
+  return d=>{const w=best(d,whole);if(w>1)return w;let m=9;for(const W of parts)m=Math.min(m,best(d,W));return m===9?0:m};
+}
+
+/* ── 카드. 접힌 카드는 겉(head)만 만들고, 속(body)은 펼칠 때 만든다 */
 const say=a=>`<div><h4>복약지도</h4><ul class="say">${a.map(([t,s,w])=>`<li class="${t==="n"?"no":""}">${t==="n"?'<span hidden>피할 것: </span>':""}${esc(s)}${w?`<small>${esc(w)}</small>`:""}</li>`).join("")}</ul></div>`;
 const rows=(a,c)=>`<dl class="${c}">${a.map(([t,s,x])=>`<div class="${x?"x":""}"><dt>${esc(t)}</dt><dd>${c==="warn"?`<ul>${s.split(" · ").map(v=>`<li>${esc(v)}</li>`).join("")}</ul>`:esc(s)}</dd></div>`).join("")}</dl>`;
 /* 최대는 붉은색, 하루 횟수와 간격은 파란색, 1회 용량과 나머지는 검은색 */
@@ -221,159 +270,259 @@ const dc=(v,l,c)=>c||/최대|넘으면/.test(l)?"max":/간격/.test(l)||!/^1회|
 const dose=d=>d.dose&&d.dose.length?`<div class="dose">${d.dose.map(([v,l,c])=>`<div class="${dc(v,l,c)}"><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>`:"";
 const where=d=>d.loc.map(l=>`${l.n} ${esc(TI[l.n])}`).join("<br>");
 const short=d=>{if(d.rx)return d.rx;const a=d.ing.map(([i])=>byId[i]?.en||i);return a.length>3?a.slice(0,2).join(" + ")+` 외 ${a.length-2}`:a.join(" + ")};
-const card=(d,open)=>{
-  const o=`<details id="${esc(d.id)}" ${open?"open":""}><summary>`;
-  if(d.k==="herb")return o+`<h3>${esc(d.ko)}</h3><span class="ko">${esc(d.use||"내용 정리 전")}</span>${dose(d)}</summary><div class="in">
+const head=d=>d.k==="ing"?`<h3>${esc(d.en)}</h3><span class="ko">${esc(d.cls)}</span>`
+  :d.k==="herb"?`<h3>${esc(d.ko)}</h3><span class="ko">${esc(d.use||"내용 정리 전")}</span>${dose(d)}`
+  :`<h3>${esc(d.ko)}</h3><span class="ko">${esc(short(d))}${d.age?" · "+esc(d.age):""}</span>${d.pend?'<span class="tag pd">내용 정리 전</span>':""}${dose(d)}`;
+const body=d=>{
+  if(d.k==="herb")return `<div class="in">
     ${d.chk?`<p class="chk"><b>확인 필요</b> ${esc(d.chk)}</p>`:""}${d.ref?`<p class="src">${esc(d.ref)} 기준${d.dn?". "+esc(d.dn):""}</p>`:""}
     ${d.say&&d.say.length?say(d.say):""}${d.comp?`<div><h4>구성 생약${d.cu?" (미확인)":""}</h4><p>${esc(d.comp)}</p></div>`:"<p>아직 허가사항을 넣기 전이에요. 이름과 위치만 있습니다.</p>"}
     ${d.key&&d.key.length?`<div><h4>주의사항</h4>${rows(d.key,"key")}</div>`:""}
-    <p class="src">${where(d)}${d.src?`<br><a href="${esc(d.src)}">허가사항 원문 보기</a><span class="tag">식약처</span>`:""}</p></div></details>`;
-  if(d.k==="ing")return o+`<h3>${esc(d.en)}</h3><span class="ko">${esc(d.cls)}</span></summary><div class="in">
+    <p class="src">${where(d)}${d.src?`<br><a href="${esc(d.src)}">허가사항 원문 보기</a><span class="tag">식약처</span>`:""}</p></div>`;
+  if(d.k==="ing")return `<div class="in">
     <div><h4>약리기전<span class="tag">일반 약리</span></h4><p>${esc(d.moa)}</p></div>${d.say.length?say(d.say):""}
     ${d.prods.length?`<div><h4>들어 있는 상품</h4><div class="chips">${d.prods.map(p=>`<a href="#${esc(p.id)}">${esc(p.ko)}</a>`).join("")}</div></div>`:""}
-    <p class="src">${where(d)}</p></div></details>`;
-  return o+`<h3>${esc(d.ko)}</h3><span class="ko">${esc(short(d))}${d.age?" · "+esc(d.age):""}</span>${d.pend?'<span class="tag pd">내용 정리 전</span>':""}
-    ${dose(d)}</summary><div class="in">
+    <p class="src">${where(d)}</p></div>`;
+  return `<div class="in">
     ${d.pend?"<p>아직 허가사항을 넣기 전이에요. 성분과 위치만 있습니다.</p>":""}${d.chk?`<p class="chk"><b>확인 필요</b> ${esc(d.chk)}</p>`:""}${d.dn?`<p class="src">${esc(d.dn)}</p>`:""}
     ${d.say.length?say(d.say):""}
     <div><h4>포함 성분${d.src?"":" (미확인)"}</h4><div class="chips">${d.ing.map(([i,a])=>byId[i]?`<a href="#${esc(i)}">${esc(byId[i].en)}${a?` <b>${esc(a)}</b>`:""}</a>`:`<span>${esc(i)}${a?` <b>${esc(a)}</b>`:""}</span>`).join("")}</div></div>
     ${d.key.length?`<div><h4>주의사항</h4>${rows(d.key,"key")}
-    ${d.warn?`<details class="full"><summary>전체 보기</summary>${rows(d.warn,"warn")}</details>`:""}</div>`:""}
-    <p class="src">${where(d)}${d.src?`<br><a href="${esc(d.src)}">${esc(d.mf==="허가사항"?"허가사항 원문 보기":d.mf+" 원문 보기")}</a>${d.mf?`<span class="tag">${esc(d.mfn||"식약처")}</span>`:""}`:""}</p></div></details>`;
+    ${d.warn?`<details class="full"><summary>전체 보기</summary></details>`:""}</div>`:""}
+    <p class="src">${where(d)}${d.src?`<br><a href="${esc(d.src)}">${esc(d.mf==="허가사항"?"허가사항 원문 보기":d.mf+" 원문 보기")}</a>${d.mf?`<span class="tag">${esc(d.mfn||"식약처")}</span>`:""}`:""}</p></div>`;
 };
-/* 분류 선택칸 너비를 고른 글자에 맞춘다 */
-const ctx=document.createElement("canvas").getContext("2d");
-const fit=()=>{const e=$("ch"),s=getComputedStyle(e);ctx.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;e.style.width=Math.ceil(ctx.measureText(e.selectedOptions[0]?.text||"").width)+38+"px"};
-/* 고른 보기 밑의 막대. 처음에는 제자리에 두고, 그다음부터 미끄러진다 */
-const bar=()=>{const b=document.querySelector("[data-k][aria-pressed=true]"),l=$("ln");if(!b)return;l.style.width=b.offsetWidth-12+"px";l.style.transform=`translateX(${b.offsetLeft+6}px)`;requestAnimationFrame(()=>requestAnimationFrame(()=>l.classList.add("go")))};
-document.fonts?.ready.then(()=>{fit();bar()});
-setTimeout(()=>$("hd").classList.remove("intro"),1100);
-/* 움직임: 칸 높이가 늘고 줄며 아래 글자를 밀고, 안쪽 글자는 살짝 미끄러지며 나타난다.
-   화면 밖으로 긴 칸은 보이는 만큼만 움직여 속도가 늘 같다. 동작 줄이기 설정이면 바로 바뀐다 */
-const calm=matchMedia("(prefers-reduced-motion:reduce)"),MV={duration:300,easing:"cubic-bezier(.4,0,.2,1)",fill:"both"},runs=new Map();
-const settle=box=>{const r=runs.get(box);if(!r)return;runs.delete(box);r.a.forEach(x=>x.cancel());box.style.overflow="";r.done()};
-const settleAll=()=>[...runs.keys()].forEach(settle);
-function slide(box,from,to,inner,y0,y1,opening,done){
-  if(calm.matches){done();return}
-  const f=y=>({transform:`translateY(${y}px)`});
-  box.style.overflow="hidden";
-  const a=[box.animate([{height:from+"px"},{height:to+"px"}],MV),...inner.flatMap(e=>[e.animate([f(y0),f(y1)],MV),e.animate({opacity:opening?[0,1]:[1,0]},{...MV,duration:opening?300:220})])];
-  const r={a,done};runs.set(box,r);a[0].onfinish=()=>{if(runs.get(box)===r)settle(box)};
+const card=(d,open)=>`<details id="${esc(d.id)}"${open?" open":""}><summary>${head(d)}</summary>${open?body(d):""}</details>`;
+const fill=e=>{if(!e.children[1])e.insertAdjacentHTML("beforeend",e.id?body(byId[e.id]):rows(byId[e.parentElement.closest("details").id].warn,"warn"))};
+
+/* ── 목록 그리기. 눈에 보일 만큼 먼저 그리고 나머지는 화면이 뜬 뒤 조금씩 이어 붙인다 */
+let SEC=[],GR=new Map(),PIN=[],job=0,due=0,tick=0;
+const later=f=>requestAnimationFrame(()=>setTimeout(f));
+const pins=()=>{PIN=[...out.querySelectorAll(".sk")];tick||=requestAnimationFrame(look)};
+function take(S,n){
+  const g=S.g[S.i],a=g.a.slice(S.j,S.j+n),h=a.map((d,i)=>card(d,S.open(d,S.n+i))).join("");
+  S.n+=a.length;S.j+=a.length;if(S.j>=g.a.length){S.i++;S.j=0}
+  return [h,n-a.length];
 }
-const fade=(from=0)=>calm.matches||$("out").animate([{opacity:from},{opacity:1}],{duration:260,easing:"ease-out"});
-function toggleCard(d){
-  const from=d.offsetHeight;settle(d);
-  const s=d.firstElementChild,inner=[...d.children].slice(1),low=d.offsetHeight-d.clientHeight+s.offsetHeight,
-    vis=h=>Math.max(low,Math.min(h,innerHeight-d.getBoundingClientRect().top));
-  if(d.open){d.classList.add("shut");slide(d,vis(from),low,inner,0,-12,false,()=>{d.open=false;d.classList.remove("shut")})}
-  else{d.open=true;slide(d,Math.min(from,vis(d.offsetHeight)),vis(d.offsetHeight),inner,-12,0,true,()=>{})}
-}
-const grpOf=x=>[...document.querySelectorAll("[data-g]")].find(e=>e.dataset.g===x);
-const barBottom=()=>document.querySelector(".fil").getBoundingClientRect().bottom;
-function toggleGroup(x){
-  settleAll();
-  let b=grpOf(x),p=b.closest(".grp");
-  const key=b.matches(":focus-visible");  /* 키보드로 누를 때만 초점을 되돌린다. 손으로 누르면 테두리가 생기지 않게 */
-  const gap=o=>{const n=p.nextElementSibling;if(n?.matches(".grp")&&!calm.matches)n.animate({marginTop:o?["0px","14px"]:["14px","0px"]},{...MV,fill:"none"})};
-  if(shut(x)){
-    turn(x);draw(opened());b=grpOf(x);p=b.closest(".grp");b.classList.add("turn");if(key)b.focus({preventScroll:true});
-    const y=p.getBoundingClientRect().top-barBottom();if(y<0)scrollBy(0,y);
-    const g=p.querySelector(".gb"),h=Math.max(0,Math.min(g.offsetHeight,innerHeight-g.getBoundingClientRect().top));
-    gap(true);slide(g,0,h,[g.firstElementChild],-12,0,true,()=>{});
-  }else{
-    /* 제목이 위에 붙어 있을 때 접으면, 지금 보이는 글자 그대로에서 접히게 맞춘다 */
-    const g=p.querySelector(".gb"),off=Math.max(0,barBottom()-p.getBoundingClientRect().top),
-      h=Math.max(0,Math.min(g.offsetHeight-off,innerHeight-b.getBoundingClientRect().bottom));
-    turn(x);b.setAttribute("aria-expanded",false);gap(false);
-    slide(g,h,0,[g.firstElementChild],-off,-off-12,false,()=>{draw(opened());if(key)grpOf(x)?.focus({preventScroll:true})});
-    if(off)scrollBy(0,-off);
+/* 한 번에 만드는 장수: 화면을 채울 만큼. 펼친 카드는 길어서 몇 장이면 된다 */
+const some=()=>Math.ceil(innerHeight/(force?400:110))+1;
+/* 카드를 n장까지. 접힌 소분류는 제목뿐이라 세지 않는다 */
+function make(S,n){
+  let h="";
+  while(n>0&&S.i<S.g.length){
+    const g=S.g[S.i];let c="";
+    if(g.shut)S.i++;else [c,n]=take(S,n);
+    h+=`<div class="grp${g.u&&!g.shut?" on":""}">${g.u?`<h5${g.shut?"":' class="sk"'}><button type="button" data-g="${esc(g.x)}" aria-expanded="${!g.shut}">${esc(g.u)}<span>${g.a.length}</span></button></h5>`:""}<div class="gb"><div class="gi">${c}</div></div></div>`;
   }
+  return h;
+}
+const left=S=>S.g.slice(S.i).reduce((n,g,i)=>n+(g.shut?0:g.a.length-(i?0:S.j)),0);
+const label=S=>{const n=left(S);S.more.hidden=!n||S.n<S.lim;S.more.textContent=`더 보기 (${n})`};
+function grow(S,n){
+  if(S.j){let c;const p=S.more.previousElementSibling;[c,n]=take(S,n);p.querySelector(".gi").insertAdjacentHTML("beforeend",c)}
+  S.more.insertAdjacentHTML("beforebegin",make(S,n));label(S);pins();
+}
+const next=()=>SEC.find(S=>S.i<S.g.length&&(S.n<S.lim||!left(S)));
+function pump(){const my=++job,step=()=>{if(my!==job)return;const S=next();if(S){grow(S,Math.min(some(),Math.max(1,S.lim-S.n)));later(step)}};if(next())q?setTimeout(step,180):later(step)}  /* 검색어를 치는 동안에는 나머지를 미룬다 */
+function draw(){
+  settle();cancelAnimationFrame(due);due=0;GR.clear();
+  const s=q.trim(),G={prod:[],ing:[],herb:[]},top={};
+  let L=(ch===""?ALL:IN[ch]).filter(d=>kind==="all"||d.k===kind);
+  if(s){const f=finder(s);L=L.map(d=>[f(d),d]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).map(([v,d])=>{top[d.k]??=v;return d})}
+  for(const d of L)G[d.k].push(d);
+  const order=KS.filter(k=>G[k].length);if(s)order.sort((a,b)=>top[b]-top[a]);
+  SEC=order.map((k,o)=>{
+    const M=new Map();
+    for(const d of G[k]){
+      const u=s?"":unit(d,ch);let g=M.get(u);
+      if(!g){g={u,x:k+"|"+u,a:[]};g.shut=!!u&&shut(g.x);M.set(u,g);GR.set(g.x,g)}
+      g.a.push(d);
+    }
+    const S={k,g:[...M.values()],i:0,j:0,n:0,lim:s||!fold?PAGE:Infinity,
+      open:(d,i)=>force!==null?force:target?d.id===target:L.length<=3||(!i&&!fold&&!o)};
+    S.g.forEach(g=>g.S=S);return S;
+  });
+  const H=SEC.map(S=>`<section><h2>${KN[S.k]}<span>${G[S.k].length}</span></h2>${make(S,some())}<button type="button" class="more" hidden></button></section>`);
+  out.className=order.includes("prod")&&order.length>1?"two":"";
+  out.innerHTML=H.length?`<div>${H[0]}</div><div>${H.slice(1).join("")}</div>`
+    :`<p class="none">"${esc(q)}" 검색 결과가 없어요. 이름 일부나 초성만 입력해 보세요.</p>`;
+  out.querySelectorAll(".more").forEach((e,i)=>{SEC[i].more=e;label(SEC[i])});
+  $("cnt").textContent=s?`검색 결과 ${L.length}개`:`전체 ${L.length}개`;
+  $("tog").hidden=$("fold").hidden=!L.length;
+  pins();pump();
+}
+const reset=()=>{target="";force=null};
+
+/* ── 움직임. 새 배치를 한 번에 끝내 놓고, 눈에 보이는 칸만 예전 자리에서 새 자리로 미끄러뜨린다 */
+const calm=matchMedia("(prefers-reduced-motion:reduce)"),wide=matchMedia("(min-width:900px)"),MS=260,EASE="cubic-bezier(.4,0,.2,1)";
+let run=null;
+function settle(){const r=run;run=null;if(!r)return;r.a.forEach(x=>x.cancel());r.e.forEach(e=>e.classList.remove("mv","go","end"));r.end()}
+const fade=(from=0)=>calm.matches||out.animate({opacity:[from,1]},{duration:200,easing:"ease-out"});
+const box=e=>e.getBoundingClientRect(), barY=()=>box(fil).bottom;
+/* host: 펼치는 칸(소분류 묶음이나 약), change: 배치를 바꾸고 나타나거나 사라질 것을 돌려준다, end: 끝난 뒤 정리 */
+function move(host,opening,change,end){
+  const V=innerHeight,two=wide.matches&&out.className==="two",col=host.closest("#out>div"),B=[[hd,0],[$("top"),0]];let after=0;
+  const walk=n=>{for(const c of n.children){
+    if(c===host){B.push([c.firstElementChild,0]);after=1}
+    else if(c.contains(host)||n===out||c.tagName==="SECTION")walk(c);
+    else{const w=after&&(!two||col.contains(c))?1:0;
+      /* 화면보다 길거나 제목이 위에 붙어 있는 묶음은 통째로 옮기지 않고 제목과 카드로 나눈다 */
+      if(c.className==="grp on"&&(c.offsetHeight>V||c.firstElementChild.classList.contains("pin"))){B.push([c.firstElementChild,w]);for(const x of c.lastElementChild.firstElementChild.children)B.push([x,w])}
+      else B.push([c,w])}
+  }};
+  if(!calm.matches)walk(out);
+  const a=calm.matches?[]:B.map(x=>box(x[0]));
+  settle();const P=change();
+  /* 문서가 짧아져 스크롤이 당겨질 때도 한꺼번에 맞춘다 */
+  const max=Math.max(0,document.documentElement.scrollHeight-V);if(scrollY>max)scrollTo(0,max);
+  pins();
+  if(calm.matches){end();return}
+  const b=B.map(x=>box(x[0])),i=B.findIndex(x=>x[1]),z=B.findLastIndex(x=>x[1]&&!x[0].hidden),A=[],E=[],o={duration:MS,easing:EASE,fill:"both"};
+  const from0=i>=0&&!opening?Math.max(0,a[i].top-V):0,to0=i>=0&&opening?Math.max(0,b[i].top-V):0;
+  B.forEach(([e,w],n)=>{
+    const d=a[n].top-b[n].top;if(Math.abs(d)<.5)return;
+    const f=w?d-from0:d,t=w?-to0:0,y=b[n].top,h=b[n].height;
+    const seen=y=>y<V&&y+h>0;if(f===t||!seen(y+f)&&!seen(y+t))return;
+    if(!w&&e!==hd&&Math.abs(d)>V/2&&!(seen(a[n].top)&&seen(y))){A.push(e.animate({opacity:[0,1]},o));return}
+    if(e!==hd)e.classList.add("mv");if(w){e.classList.add("go");if(n===z)e.classList.add("end")}
+    E.push(e);A.push(e.animate({transform:[`translateY(${f}px)`,`translateY(${t}px)`]},o));
+  });
+  for(const e of P)if(box(e).top<V)A.push(e.animate(opening?{opacity:[0,1],transform:["translateY(-10px)","none"]}:{opacity:[1,0],transform:["none","translateY(-10px)"]},opening?o:{...o,duration:200}));
+  const r=run={a:A,e:E,end};
+  Promise.allSettled(A.map(x=>x.finished)).then(()=>{if(run===r)settle()});
+}
+function toggleCard(d){
+  const s=d.firstElementChild;
+  if(d.open&&!d.classList.contains("shut"))move(d,false,()=>{
+    const c=d.children[1],h=Math.max(0,Math.min(c.offsetHeight,innerHeight-box(s).bottom));
+    c.style.top=s.offsetHeight+"px";c.style.height=h+"px";d.classList.add("shut");return [c];
+  },()=>{d.open=false;d.classList.remove("shut");d.children[1].style.cssText=""});
+  else move(d,true,()=>{fill(d);d.open=true;return [d.children[1]]},()=>{});
+}
+function toggleGroup(b){
+  const g=GR.get(b.dataset.g),p=b.closest(".grp"),h=p.firstElementChild,gb=p.lastElementChild,gi=gb.firstElementChild;
+  turn(g.x);g.shut=!g.shut;b.setAttribute("aria-expanded",!g.shut);
+  /* 화면을 채울 만큼만 먼저 만들고, 안 보이는 나머지는 다 펼쳐진 뒤에 붙인다 */
+  const few=Math.ceil(innerHeight/80),cards=(i,j)=>g.a.slice(i,j).map(d=>card(d,false)).join("");
+  if(!g.shut)move(p,true,()=>{
+    p.classList.add("on");h.className="sk";gi.innerHTML=cards(0,few);
+    const y=box(p).top-barY();if(y<0)scrollBy(0,y);
+    return [...gi.children];
+  },()=>{if(g.a.length>few)gi.insertAdjacentHTML("beforeend",cards(few))});
+  else move(p,false,()=>{
+    /* 제목이 위에 붙어 있을 때 접으면, 지금 보이는 글자 그대로에서 접히게 맞춘다 */
+    const off=Math.max(0,box(h).top-box(p).top),v=Math.max(0,Math.min(gb.offsetHeight-off,innerHeight-box(h).bottom));
+    p.className="grp off";h.className="";
+    gb.style.top=h.offsetHeight+"px";gb.style.height=v+"px";gi.style.transform=`translateY(${-off}px)`;
+    if(off)scrollBy(0,-off);
+    return [gb];
+  },()=>{
+    p.classList.remove("off");gb.style.cssText=gi.style.cssText="";gi.innerHTML="";
+    const S=g.S;if(S.j&&S.g[S.i]===g){S.i++;S.j=0;label(S);pump()}
+  });
 }
 /* 보기, 분류처럼 목록 전체가 바뀔 때: 새 목록의 처음부터 옅게 나타난다 */
-function swap(){reset();draw();fade();if(scrollY>66)scrollTo(0,66)}
+function swap(){reset();draw();mark();fade();if(scrollY>66)scrollTo(0,66)}
 /* 모두 접기, 모두 펼치기: 방향이 바뀐 화살표만 돌린다 */
-const states=()=>[...document.querySelectorAll("#out details[id],[data-g]")].map(e=>[e.id||e.dataset.g,e,e.dataset.g?e.getAttribute("aria-expanded")==="true":e.open]);
+const states=()=>[...out.querySelectorAll("details[id],[data-g]")].map(e=>[e.id||e.dataset.g,e,e.dataset.g?e.getAttribute("aria-expanded")==="true":e.open]);
 function every(f,o){
-  settleAll();const was=new Map(states().map(([k,,v])=>[k,v]));
-  fold=f;flip.clear();force=o;target="";if(f)lim=PAGE;draw();fade(.25);
+  const was=new Map(states().map(([k,,v])=>[k,v]));
+  fold=f;flip.clear();force=o;target="";draw();fade(.25);
   for(const [k,e,v] of states())if(was.has(k)&&was.get(k)!==v)e.classList.add("turn");
 }
-function draw(keep){
-  settleAll();
-  const hit=(ch===""?ALL:IN[ch]).map(d=>[score(d),d]).filter(([s,d])=>s&&(kind==="all"||d.k===kind));
-  const s=q.trim();if(s)hit.sort((a,b)=>b[0]-a[0]);
-  const g={};for(const h of hit)(g[h[1].k]??=[]).push(h);
-  let order=["prod","ing","herb"].filter(k=>g[k]);
-  if(s)order.sort((a,b)=>g[b][0][0]-g[a][0][0]);
-  $("out").className=order.includes("prod")&&order.length>1?"two":"";
-  const sec=k=>{
-    const G=new Map();for(const [,d] of g[k]){const u=s?"":unit(d,ch);G.has(u)?G.get(u).push(d):G.set(u,[d])}
-    let left=lim,rest=0,h="";
-    for(const [u,a] of G){
-      if(!left){rest+=a.length;continue}
-      const x=k+"|"+u,c=!!u&&shut(x),v=c?[]:a.slice(0,left);
-      h+=`<div class="grp">${u?`<h5><button type="button" data-g="${esc(x)}" aria-expanded="${!c}">${esc(u)}<span>${a.length}</span></button></h5>`:""}<div class="gb"><div class="gi">${
-        v.map((d,i)=>card(d,keep?keep.has(d.id):force!==null?force:target?d.id===target:hit.length<=3||(i===0&&left===lim&&!fold&&k===order[0]))).join("")}</div></div></div>`;
-      left-=v.length;if(!c)rest+=a.length-v.length;
-    }
-    return `<section><h2>${KN[k]}<span>${g[k].length}</span></h2>${h}${rest?`<button type="button" class="more">더 보기 (${rest})</button>`:""}</section>`};
-  const L=order.slice(0,1),R=order.slice(1);
-  $("out").innerHTML=order.length?`<div>${L.map(sec).join("")}</div><div>${R.map(sec).join("")}</div>`
-    :`<p class="none">"${esc(q)}" 검색 결과가 없어요. 이름 일부나 초성만 입력해 보세요.</p>`;
-  $("cnt").textContent=s?`검색 결과 ${hit.length}개`:`전체 ${hit.length}개`;
-  $("tog").hidden=$("fold").hidden=!hit.length;
-  $("hd").classList.toggle("open",!!q||document.activeElement===$("q"));$("ch").parentElement.classList.toggle("on",ch!=="");
-  fit();
-  document.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===kind));
-  bar();
+out.addEventListener("animationend",e=>e.target.closest(".turn")?.classList.remove("turn"));
+
+/* ── 위쪽 줄 */
+/* 분류 선택칸 너비를 고른 글자에 맞추고, 고른 보기 밑에 막대를 둔다 */
+const ctx=document.createElement("canvas").getContext("2d"),KB=[...tabs.querySelectorAll("[data-k]")];
+function mark(){
+  KB.forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===kind));sel.classList.toggle("on",ch!=="");
+  const e=$("ch"),s=getComputedStyle(e),b=KB.find(b=>b.dataset.k===kind),l=$("ln");
+  ctx.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  const w=Math.ceil(ctx.measureText(e.selectedOptions[0]?.text||"").width)+38,x=b.offsetLeft+6,y=b.offsetWidth-12;
+  e.style.width=w+"px";l.style.width=y+"px";l.style.transform=`translateX(${x}px)`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>l.classList.add("run")));
 }
-const reset=()=>{lim=PAGE;target="";force=null};
-const hd=$("hd");
-$("q").addEventListener("input",e=>{q=e.target.value;reset();draw();if(scrollY)scrollTo(0,0)});
-$("q").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key==="Escape")&&!e.isComposing)e.target.blur()});
-$("q").addEventListener("focus",()=>{hd.classList.remove("intro");hd.classList.add("open","typing")});
-$("q").addEventListener("blur",()=>{hd.classList.remove("typing");if(!q)hd.classList.remove("open")});
-$("clr").addEventListener("pointerdown",e=>e.preventDefault());
-$("clr").addEventListener("click",()=>{if(q){q=$("q").value="";reset();draw();$("q").focus()}else{$("q").blur();hd.classList.remove("open")}});
-$("jump").addEventListener("click",()=>$("q").focus({preventScroll:true}));
-addEventListener("scroll",()=>hd.classList.toggle("stuck",scrollY>50),{passive:true});
+document.fonts?.ready.then(mark);
+let stuck=false,typing=false,nav=false,closing=false;
+/* 보기 줄만 남았을 때는 그 줄 앞에 작은 돋보기를 두고 옆으로 비킨다 */
+function side(){
+  const v=stuck&&!typing;if(v===nav)return;nav=v;hd.classList.toggle("nav",v);
+  if(!calm.matches)for(const e of [tabs,sel])e.animate({transform:[`translateX(${v?-40:40}px)`,"none"]},{duration:240,easing:EASE});
+}
+function look(){
+  tick=0;const s=scrollY>=56;
+  if(s!==stuck){stuck=s;hd.classList.toggle("stuck",s);side()}
+  if(PIN.length){const y=barY();for(const h of PIN){const r=box(h);h.classList.toggle("pin",r.top<y&&r.bottom>0)}}
+}
+addEventListener("scroll",()=>{tick||=requestAnimationFrame(look)},{passive:true});
+/* 스크롤한 채 검색을 열고 닫으면 제목 줄이 내려왔다 올라간다. 붙어 있는 소분류 제목도 같이 움직인다 */
+function setTyping(v){
+  if(v===typing)return;typing=v;
+  const E=[hd,...PIN],a=E.map(e=>box(e).top);
+  hd.classList.toggle("typing",v);side();setTimeout(look,440);
+  if(calm.matches)return;
+  E.forEach((e,i)=>{const d=a[i]-box(e).top;if(Math.abs(d)>.5)e.animate({transform:[`translateY(${d}px)`,"none"]},{duration:420,easing:"cubic-bezier(.4,0,.15,1)"})});
+}
+const sync=()=>{const o=typing||!!q;hd.classList.toggle("open",o);mag.setAttribute("aria-expanded",o);mag.setAttribute("aria-label",o?"검색 닫기":"검색 열기")};
+const openSearch=()=>inp.focus({preventScroll:true});
+function closeSearch(){
+  closing=true;inp.blur();closing=false;
+  if(q||inp.value){q=inp.value="";reset();draw();fade();if(scrollY){scrollTo(0,0);look()}}
+  setTyping(false);sync();
+}
+inp.addEventListener("focus",()=>{hd.classList.remove("intro");setTyping(true);sync()});
+inp.addEventListener("blur",()=>{if(!closing){setTyping(false);sync()}});
+inp.addEventListener("input",()=>{q=inp.value;due||=requestAnimationFrame(()=>{due=0;reset();draw();if(scrollY)scrollTo(0,0)})});
+inp.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key==="Escape")&&!e.isComposing)inp.blur()});
+/* 돋보기: 누르면 열리고, 열려 있을 때 다시 누르면 닫힌다.
+   누르는 순간 입력칸의 초점이 먼저 풀릴 수 있어서, 손이 닿을 때의 상태로 판단한다 */
+let was=null;
+mag.addEventListener("pointerdown",()=>{was=hd.classList.contains("open")});
+mag.addEventListener("mousedown",e=>e.preventDefault());
+mag.addEventListener("click",e=>{const o=e.detail&&was!==null?was:hd.classList.contains("open");was=null;o?closeSearch():openSearch()});
+$("jump").addEventListener("click",openSearch);
+hd.querySelector("h1").addEventListener("animationend",()=>hd.classList.remove("intro"));
 $("ch").addEventListener("change",e=>{ch=e.target.value;swap()});
+KB.forEach(b=>b.addEventListener("click",()=>{kind=b.dataset.k;swap()}));
 $("tog").addEventListener("click",()=>every(false,true));
 $("fold").addEventListener("click",()=>every(true,false));
-document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{kind=b.dataset.k;swap()}));
+
+/* ── 카드 안의 성분, 상품 이름을 눌러 옮겨 가기 */
 function go(id){
   const d=byId[id];if(!d)return;
-  q=$("q").value="";kind="all";ch=$("ch").value="";force=null;target=id;
-  lim=Math.max(PAGE,ALL.filter(x=>x.k===d.k).indexOf(d)+1);
+  q=inp.value="";kind="all";ch=$("ch").value="";reset();target=id;
   const x=d.k+"|"+unit(d,"");if(shut(x))turn(x);
-  draw();fade();$(id).scrollIntoView({block:"start"});
+  draw();for(const S of SEC)while(S.i<S.g.length&&(S.n<S.lim||S.k===d.k&&!$(id)))grow(S,PAGE);
+  mark();sync();fade();$(id)?.scrollIntoView({block:"start"});
 }
-$("out").addEventListener("click",e=>{
-  if(e.target.closest(".more")){lim+=PAGE;draw(opened());return}
-  const b=e.target.closest("[data-g]");
-  if(b){toggleGroup(b.dataset.g);return}
+out.addEventListener("click",e=>{
+  const m=e.target.closest(".more");
+  if(m){const S=SEC.find(S=>S.more===m);S.lim+=PAGE;grow(S,some());pump();return}
+  const b=e.target.closest("[data-g]");if(b){toggleGroup(b);return}
   const s=e.target.closest("summary");if(s){e.preventDefault();toggleCard(s.parentElement);return}
   const a=e.target.closest('a[href^="#"]');
   if(a){const id=a.getAttribute("href").slice(1);if(location.hash==="#"+id){e.preventDefault();go(id)}}
 });
 addEventListener("hashchange",()=>go(location.hash.slice(1)));
+
+/* ── 시작 */
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({q,kind,ch}));
 const start=async s=>{
-  try{const r=await fetch("drugs.json");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
+  try{const r=await fetch("drugs.json?v=59cf5d42");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
   catch{$("cnt").textContent="내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";return}
-  index();
-  $("ch").innerHTML=`<option value="">분류</option>`+CH.map(([n,t,w])=>`<option value="${n}">${n} ${esc(t)}</option>`).join("");
-  if(s&&s.kind){q=$("q").value||s.q||"";$("q").value=q;kind=s.kind;ch=$("ch").value=CH.some(c=>String(c[0])===String(s.ch))?String(s.ch):""}
-  else q=$("q").value;
-  draw();if(!q&&location.hash)go(location.hash.slice(1));
+  link();
+  $("ch").innerHTML=`<option value="">분류</option>`+CH.map(([n,t])=>`<option value="${n}">${n} ${esc(t)}</option>`).join("");
+  if(s&&s.kind){q=inp.value||s.q||"";inp.value=q;kind=s.kind;ch=$("ch").value=CH.some(c=>String(c[0])===String(s.ch))?String(s.ch):""}
+  else q=inp.value;
+  draw();mark();sync();if(!q&&location.hash)go(location.hash.slice(1));
+  warm();document.fonts?.load('500 1em "OTC Note Sans"');
 };
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
 <style>
-header>div:first-child{padding-top:env(safe-area-inset-top,0px)}
-.stuck:not(.typing) .r1{opacity:0}
+.g1{padding-top:env(safe-area-inset-top,0px)}
 :root{--top:env(safe-area-inset-top,0px)}
 .w{padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px))}
 main{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
