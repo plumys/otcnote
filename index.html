@@ -19,7 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1420);--ink:light-dark(#141c2b,#edf2fb);--soft:light-dark(#566176,#a3b0c7);--line:light-dark(#dde4ef,#263248);--rule:light-dark(#cdd2da,#3b465a);--band:light-dark(#1f5fd9,#16336f);--field:light-dark(#eaf1ff,#182642);--blue:light-dark(#1f5fd9,#8bb2ff);--red:light-dark(#d62828,#ff7b7b);--glass:light-dark(#ffffffc7,#0e1420c7)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-:root{--top:0px;--pad:max(16px,3vw)}
+:root{--top:0px;--pad:max(16px,3vw);--mv:.3s cubic-bezier(.4,0,.2,1)}
 html{scroll-padding-top:calc(104px + var(--top))}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 .w{max-width:1160px;margin:auto;padding-inline:max(16px,3vw)}
@@ -79,17 +79,17 @@ main{padding-block:8px 72px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;color:var(--soft)}
 .top div{display:flex;gap:16px}
 .top button,.more{border:0;background:none;text-decoration:underline;text-underline-offset:4px;height:44px;cursor:pointer;color:var(--ink)}
-#out{display:grid;gap:8px 48px}
+#out{display:grid;gap:8px 48px;overflow-anchor:none}  /* 다시 그릴 때 브라우저가 화면 위치를 멋대로 옮기지 않게 */
 @media(min-width:900px){#out.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 h2{font-size:22px;margin:14px 0 6px;font-weight:700}
 h2 span{font-weight:400;color:var(--soft);font-size:16px;margin-left:6px}
 details{border-top:1px solid var(--line)}
 .src a{color:inherit}
-.grp>details:last-of-type{border-bottom:1px solid var(--line)}
+.gi>details:last-of-type{border-bottom:1px solid var(--line)}
 summary{list-style:none;cursor:pointer;padding:16px 34px 16px 0;position:relative}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";position:absolute;right:8px;top:26px;width:10px;height:10px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
-details[open]>summary::after{transform:translateY(5px) rotate(225deg)}
+summary::after{content:"";position:absolute;right:8px;top:26px;width:10px;height:10px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--mv)}
+details[open]:not(.shut)>summary::after{transform:translateY(5px) rotate(225deg)}
 h3{margin:0;font-size:20px;line-height:1.25;font-weight:700}
 .ko{color:var(--soft);font-size:15px}
 .dose{display:flex;flex-wrap:wrap;gap:1px;margin-top:12px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--rule)}
@@ -123,10 +123,14 @@ h5{margin:0 calc(-1*var(--pad));padding:0 var(--pad);font-size:15px;position:sti
 @media(min-width:900px){.two h5{margin-inline:-16px;padding-inline:16px}}
 h5 button{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:10px 34px 10px 0;position:relative;border:0;background:none;text-align:left;font-weight:700;line-height:1.35;color:var(--blue);cursor:pointer;-webkit-tap-highlight-color:transparent}
 h5 span{font-weight:400;color:var(--soft)}
-h5 button::after{content:"";position:absolute;right:9px;top:50%;margin-top:-7px;width:8px;height:8px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg)}
+h5 button::after{content:"";position:absolute;right:9px;top:50%;margin-top:-7px;width:8px;height:8px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--mv)}
 h5 [aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
 .grp+.grp{border-top:1px solid var(--line)}
-.grp:has([aria-expanded=true])+.grp{border-top:0;margin-top:14px}
+.grp:has([aria-expanded=true])+.grp{border-top-color:transparent;margin-top:14px}
+/* 다시 그린 화살표도 이전 방향에서 돌아 나오게 */
+@keyframes up{from{transform:rotate(45deg)}}@keyframes down{from{transform:translateY(4px) rotate(225deg)}}
+.turn>summary::after,h5 .turn::after{animation:down var(--mv)}
+.turn[open]>summary::after,h5 .turn[aria-expanded=true]::after{animation-name:up}
 .chk{border:1px solid var(--red);border-radius:12px;padding:10px 14px;font-size:15px}.chk b{color:var(--red);margin-right:4px}
 .src{font-size:14px;color:var(--soft)}
 .tag{display:inline-block;font-size:13px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:4px}
@@ -151,7 +155,7 @@ let q="",kind="all",ch="",lim=PAGE,target="",force=null,fold=false;
 const flip=new Set();  /* 소분류별로 기본 상태(fold)와 반대인 것 */
 const shut=x=>fold!==flip.has(x), turn=x=>flip.has(x)?flip.delete(x):flip.add(x);
 const unit=(d,c)=>{const l=c===""?d.loc[0]:d.loc.find(l=>l.n===+c);return (c===""?`${l.n} ${TI[l.n]}`+(l.g?" · ":""):"")+l.g};
-const opened=()=>new Set([...document.querySelectorAll("#out details[id][open]")].map(e=>e.id));
+const opened=()=>new Set([...document.querySelectorAll("#out details[id][open]:not(.shut)")].map(e=>e.id));
 
 function add(c){
   TI[c.no]=c.title;KW[c.no]=c.kw||"";IN[c.no]=[];
@@ -215,7 +219,58 @@ const card=(d,open)=>{
 const ctx=document.createElement("canvas").getContext("2d");
 const fit=()=>{const e=$("ch"),s=getComputedStyle(e);ctx.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;e.style.width=Math.ceil(ctx.measureText(e.selectedOptions[0]?.text||"").width)+38+"px"};
 document.fonts?.ready.then(fit);
+/* 움직임: 칸 높이가 늘고 줄며 아래 글자를 밀고, 안쪽 글자는 살짝 미끄러지며 나타난다.
+   화면 밖으로 긴 칸은 보이는 만큼만 움직여 속도가 늘 같다. 동작 줄이기 설정이면 바로 바뀐다 */
+const calm=matchMedia("(prefers-reduced-motion:reduce)"),MV={duration:300,easing:"cubic-bezier(.4,0,.2,1)",fill:"both"},runs=new Map();
+const settle=box=>{const r=runs.get(box);if(!r)return;runs.delete(box);r.a.forEach(x=>x.cancel());box.style.overflow="";r.done()};
+const settleAll=()=>[...runs.keys()].forEach(settle);
+function slide(box,from,to,inner,y0,y1,opening,done){
+  if(calm.matches){done();return}
+  const f=y=>({transform:`translateY(${y}px)`});
+  box.style.overflow="hidden";
+  const a=[box.animate([{height:from+"px"},{height:to+"px"}],MV),...inner.flatMap(e=>[e.animate([f(y0),f(y1)],MV),e.animate({opacity:opening?[0,1]:[1,0]},{...MV,duration:opening?300:220})])];
+  const r={a,done};runs.set(box,r);a[0].onfinish=()=>{if(runs.get(box)===r)settle(box)};
+}
+const fade=(from=0)=>calm.matches||$("out").animate([{opacity:from},{opacity:1}],{duration:260,easing:"ease-out"});
+function toggleCard(d){
+  const from=d.offsetHeight;settle(d);
+  const s=d.firstElementChild,inner=[...d.children].slice(1),low=d.offsetHeight-d.clientHeight+s.offsetHeight,
+    vis=h=>Math.max(low,Math.min(h,innerHeight-d.getBoundingClientRect().top));
+  if(d.open){d.classList.add("shut");slide(d,vis(from),low,inner,0,-12,false,()=>{d.open=false;d.classList.remove("shut")})}
+  else{d.open=true;slide(d,Math.min(from,vis(d.offsetHeight)),vis(d.offsetHeight),inner,-12,0,true,()=>{})}
+}
+const grpOf=x=>[...document.querySelectorAll("[data-g]")].find(e=>e.dataset.g===x);
+const barBottom=()=>document.querySelector(".fil").getBoundingClientRect().bottom;
+function toggleGroup(x){
+  settleAll();
+  let b=grpOf(x),p=b.closest(".grp");
+  const key=b.matches(":focus-visible");  /* 키보드로 누를 때만 초점을 되돌린다. 손으로 누르면 테두리가 생기지 않게 */
+  const gap=o=>{const n=p.nextElementSibling;if(n?.matches(".grp")&&!calm.matches)n.animate({marginTop:o?["0px","14px"]:["14px","0px"]},{...MV,fill:"none"})};
+  if(shut(x)){
+    turn(x);draw(opened());b=grpOf(x);p=b.closest(".grp");b.classList.add("turn");if(key)b.focus({preventScroll:true});
+    const y=p.getBoundingClientRect().top-barBottom();if(y<0)scrollBy(0,y);
+    const g=p.querySelector(".gb"),h=Math.max(0,Math.min(g.offsetHeight,innerHeight-g.getBoundingClientRect().top));
+    gap(true);slide(g,0,h,[g.firstElementChild],-12,0,true,()=>{});
+  }else{
+    /* 제목이 위에 붙어 있을 때 접으면, 지금 보이는 글자 그대로에서 접히게 맞춘다 */
+    const g=p.querySelector(".gb"),off=Math.max(0,barBottom()-p.getBoundingClientRect().top),
+      h=Math.max(0,Math.min(g.offsetHeight-off,innerHeight-b.getBoundingClientRect().bottom));
+    turn(x);b.setAttribute("aria-expanded",false);gap(false);
+    slide(g,h,0,[g.firstElementChild],-off,-off-12,false,()=>{draw(opened());if(key)grpOf(x)?.focus({preventScroll:true})});
+    if(off)scrollBy(0,-off);
+  }
+}
+/* 보기, 분류처럼 목록 전체가 바뀔 때: 새 목록의 처음부터 옅게 나타난다 */
+function swap(){reset();draw();fade();if(scrollY>66)scrollTo(0,66)}
+/* 모두 접기, 모두 펼치기: 방향이 바뀐 화살표만 돌린다 */
+const states=()=>[...document.querySelectorAll("#out details[id],[data-g]")].map(e=>[e.id||e.dataset.g,e,e.dataset.g?e.getAttribute("aria-expanded")==="true":e.open]);
+function every(f,o){
+  settleAll();const was=new Map(states().map(([k,,v])=>[k,v]));
+  fold=f;flip.clear();force=o;target="";if(f)lim=PAGE;draw();fade(.25);
+  for(const [k,e,v] of states())if(was.has(k)&&was.get(k)!==v)e.classList.add("turn");
+}
 function draw(keep){
+  settleAll();
   const hit=(ch===""?ALL:IN[ch]).map(d=>[score(d),d]).filter(([s,d])=>s&&(kind==="all"||d.k===kind));
   const s=q.trim();if(s)hit.sort((a,b)=>b[0]-a[0]);
   const g={};for(const h of hit)(g[h[1].k]??=[]).push(h);
@@ -228,8 +283,8 @@ function draw(keep){
     for(const [u,a] of G){
       if(!left){rest+=a.length;continue}
       const x=k+"|"+u,c=!!u&&shut(x),v=c?[]:a.slice(0,left);
-      h+=`<div class="grp">${u?`<h5><button type="button" data-g="${esc(x)}" aria-expanded="${!c}">${esc(u)}<span>${a.length}</span></button></h5>`:""}${
-        v.map((d,i)=>card(d,keep?keep.has(d.id):force!==null?force:target?d.id===target:hit.length<=3||(i===0&&left===lim&&!fold&&k===order[0]))).join("")}</div>`;
+      h+=`<div class="grp">${u?`<h5><button type="button" data-g="${esc(x)}" aria-expanded="${!c}">${esc(u)}<span>${a.length}</span></button></h5>`:""}<div class="gb"><div class="gi">${
+        v.map((d,i)=>card(d,keep?keep.has(d.id):force!==null?force:target?d.id===target:hit.length<=3||(i===0&&left===lim&&!fold&&k===order[0]))).join("")}</div></div></div>`;
       left-=v.length;if(!c)rest+=a.length-v.length;
     }
     return `<section><h2>${KN[k]}<span>${g[k].length}</span></h2>${h}${rest?`<button type="button" class="more">더 보기 (${rest})</button>`:""}</section>`};
@@ -252,22 +307,22 @@ $("clr").addEventListener("pointerdown",e=>e.preventDefault());
 $("clr").addEventListener("click",()=>{if(q){q=$("q").value="";reset();draw();$("q").focus()}else{$("q").blur();hd.classList.remove("open")}});
 $("jump").addEventListener("click",()=>$("q").focus({preventScroll:true}));
 addEventListener("scroll",()=>hd.classList.toggle("stuck",scrollY>50),{passive:true});
-$("ch").addEventListener("change",e=>{ch=e.target.value;reset();draw()});
-$("tog").addEventListener("click",()=>{fold=false;flip.clear();force=true;target="";draw()});
-$("fold").addEventListener("click",()=>{fold=true;flip.clear();force=false;target="";lim=PAGE;draw()});
-document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{kind=b.dataset.k;reset();draw()}));
+$("ch").addEventListener("change",e=>{ch=e.target.value;swap()});
+$("tog").addEventListener("click",()=>every(false,true));
+$("fold").addEventListener("click",()=>every(true,false));
+document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{kind=b.dataset.k;swap()}));
 function go(id){
   const d=byId[id];if(!d)return;
   q=$("q").value="";kind="all";ch=$("ch").value="";force=null;target=id;
   lim=Math.max(PAGE,ALL.filter(x=>x.k===d.k).indexOf(d)+1);
   const x=d.k+"|"+unit(d,"");if(shut(x))turn(x);
-  draw();$(id).scrollIntoView({block:"start"});
+  draw();fade();$(id).scrollIntoView({block:"start"});
 }
 $("out").addEventListener("click",e=>{
   if(e.target.closest(".more")){lim+=PAGE;draw(opened());return}
   const b=e.target.closest("[data-g]");
-  if(b){const x=b.dataset.g;turn(x);draw(opened());[...document.querySelectorAll("[data-g]")].forEach(e=>{if(e.dataset.g!==x)return;e.focus({preventScroll:true});
-    const y=e.closest(".grp").getBoundingClientRect().top-document.querySelector(".fil").getBoundingClientRect().bottom;if(y<0)scrollBy(0,y)});return}
+  if(b){toggleGroup(b.dataset.g);return}
+  const s=e.target.closest("summary");if(s){e.preventDefault();toggleCard(s.parentElement);return}
   const a=e.target.closest('a[href^="#"]');
   if(a){const id=a.getAttribute("href").slice(1);if(location.hash==="#"+id){e.preventDefault();go(id)}}
 });
