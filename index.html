@@ -33,7 +33,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1420);--ink:light-dark(#141c2b,#edf2fb);--soft:light-dark(#566176,#a3b0c7);--line:light-dark(#dde4ef,#263248);--rule:light-dark(#cdd2da,#3b465a);--band:light-dark(#1f5fd9,#16336f);--field:light-dark(#eaf1ff,#182642);--blue:light-dark(#1f5fd9,#8bb2ff);--red:light-dark(#d62828,#ff7b7b);--glass:light-dark(#ffffffc7,#0e1420c7);--gray:light-dark(#f0f2f5,#1d2738);--rose:light-dark(#fdecec,#3b1f28)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-:root{--top:0px;--pad:max(16px,3vw);--mv:.26s cubic-bezier(.4,0,.2,1);--sm:.34s cubic-bezier(.25,.4,.15,1);--hv:.25s ease;--blur:saturate(1.6) blur(16px)}
+:root{--top:0px;--pad:max(16px,3vw);--mv:.26s cubic-bezier(.4,0,.2,1);--sm:.36s cubic-bezier(.32,.12,.35,1);--hv:.25s ease;--blur:saturate(1.6) blur(16px)}
 html{overflow-anchor:none;scroll-padding-top:calc(104px + var(--top));-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* overflow-anchor: 펼치거나 다시 그릴 때 브라우저가 화면 위치를 멋대로 옮기지 않게 */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "OTC Note Sans",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
@@ -59,26 +59,27 @@ header>div{background:var(--bg);overflow-x:clip}  /* 보기 줄이 옆으로 비
 .stuck:not(.typing) .r1{opacity:0;transition-duration:.2s}
 h1{width:max-content;font-size:30px;line-height:44px;margin:0 0 0 56px;font-weight:900;letter-spacing:-.03em;color:var(--blue);white-space:nowrap;transition:opacity .22s ease .05s,transform var(--sm)}
 .open h1{opacity:0;transform:translateX(32px);transition:opacity .14s ease,transform var(--sm)}
-/* 검색창은 처음부터 다 펼친 크기다. .cap이 왼쪽에 밀려 있어 원만 보이다가 오른쪽으로 나오고,
-   안쪽 .row는 그만큼 반대로 움직여 돋보기와 글자는 제자리에 있다 */
-.box{position:absolute;z-index:1;left:0;right:0;top:12px;max-width:560px;height:44px;border-radius:22px;overflow:hidden;overflow:clip;pointer-events:none}
-/* will-change: 가장 크게 움직이는 두 조각만 미리 따로 준비해 둔다. 많이 쓰면 다른 움직임까지 무거워진다 */
-.cap,.row{position:absolute;inset:0;will-change:transform;transition:transform var(--sm)}
-.cap{border-radius:0 22px 22px 0;overflow:hidden;overflow:clip;background:var(--bg);pointer-events:auto;transform:translateX(calc(44px - 100%))}
-.row{display:flex;transform:translateX(calc(100% - 44px))}
-.open .cap,.open .row{transform:translateX(0)}
-/* 테두리: 왼쪽 반원은 .hf에, 나머지는 .cap에 그린다. ::before는 늘 보이는 얇은 선이고,
-   ::after는 조금 크게 두어 가려 놓은 굵은 선이다. 검색 중에는 제 크기로 줄어들며 안쪽으로 나와 서서히 굵어진다 */
-.hf{position:absolute;z-index:1;left:0;top:0;width:22px;height:44px;border-radius:22px 0 0 22px;overflow:hidden;overflow:clip;pointer-events:none}
-.hf::before,.hf::after,.cap::before,.cap::after{content:"";box-sizing:border-box;position:absolute;z-index:1;inset:0 -22px 0 0;border:1.5px solid var(--blue);border-radius:22px;pointer-events:none}
+/* 검색창. 돋보기와 입력칸은 처음부터 제자리에 가만히 있고, 뒤에 있는 흰 판(.cap) 하나만 왼쪽에서 밀려 나온다.
+   한꺼번에 움직이는 것이 적을수록 휴대폰에서 끊기지 않는다 */
+.box{position:absolute;z-index:1;left:0;right:0;top:12px;max-width:560px;height:44px;pointer-events:none}
+/* 닫혀 있을 때의 원. 테두리를 이어 붙이지 않고 그림 하나로 그려서 어떤 화면 배율에서도 매끈하다 */
+.ring{position:absolute;left:0;top:0;width:44px;height:44px;fill:var(--bg);stroke:var(--blue);stroke-width:2;transition:opacity 0s .36s}
+.pill{position:absolute;inset:0;border-radius:22px;overflow:hidden;overflow:clip;opacity:0;transition:opacity 0s .36s}
+/* 늘어나는 순간 원과 판을 맞바꾸고, 다 줄어든 뒤에 되돌린다. 모양이 같아서 바뀌는 것이 보이지 않는다 */
+.open .ring{opacity:0;transition-delay:0s}.open .pill{opacity:1;transition-delay:0s}
+.cap{position:absolute;inset:0;border-radius:0 22px 22px 0;background:var(--bg);will-change:transform;transform:translateX(calc(44px - 100%));transition:transform var(--sm)}
+.open .cap{transform:none}
+/* 테두리: 왼쪽 반원은 가만히 있는 .hf에, 나머지는 .cap에. ::after는 굵은 선이고, 검색 중에 서서히 진해지며 굵어진다 */
+.hf{position:absolute;z-index:1;left:0;top:0;width:24px;height:44px;overflow:hidden;overflow:clip}
+.hf::before,.hf::after,.cap::before,.cap::after{content:"";box-sizing:border-box;position:absolute;inset:0 -60px 0 0;border:2px solid var(--blue);border-radius:22px}
 .cap::before,.cap::after{inset:0 0 0 -60px}
-.hf::after,.cap::after{border-width:3px;transform:scale(1.12);transition:transform var(--sm)}
-.cap::after{transform-origin:calc(100% - 22px) 50%}
-:is(.typing,.pre) :is(.hf,.cap)::after{transform:scale(1)}
-#mag{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--blue);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hf::after,.cap::after{border-width:3px;opacity:0;transition:opacity .36s ease}
+:is(.typing,.pre) :is(.hf,.cap)::after{opacity:1}
+#mag{position:absolute;z-index:2;left:0;top:0;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--blue);display:grid;place-items:center;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 #mag:focus-visible{outline-offset:-6px}
-#mag svg,.jump svg{width:22px;height:22px}
-#q{flex:1;height:44px;border:0;background:none;font-size:17px;padding:0 20px 0 5px;outline:0;appearance:none}
+#mag svg,.jump svg{width:25px;height:25px}
+#q{position:absolute;z-index:1;left:44px;top:0;width:calc(100% - 44px);height:44px;border:0;background:none;font-size:17px;padding:0 20px 0 5px;outline:0;appearance:none}
+.open #q{pointer-events:auto}
 #q::-webkit-search-cancel-button{display:none}
 /* 처음 열 때 한 번: 원과 돋보기는 함께, 제목은 왼쪽으로 들어오며 나타난다 */
 @keyframes show{from{opacity:0}}@keyframes left{from{opacity:0;transform:translateX(32px)}}
@@ -105,10 +106,10 @@ h1{width:max-content;font-size:30px;line-height:44px;margin:0 0 0 56px;font-weig
 </style>
 <header id="hd" class="intro">
   <div class="g1"><div class="w"><div class="r1">
-    <div class="box"><i class="hf"></i><div class="cap"><div class="row">
+    <div class="box"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21"/></svg><div class="pill"><i class="cap"></i><i class="hf"></i></div>
       <button type="button" id="mag" aria-label="검색 열기" aria-expanded="false" aria-controls="q"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></button>
       <input id="q" type="search" aria-label="약 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-    </div></div></div>
+    </div>
     <h1>OTC note</h1>
   </div></div></div>
   <div class="g2"><div class="w"><div class="fil" id="fil" role="group" aria-label="보기 범위">
@@ -489,9 +490,9 @@ addEventListener("scroll",()=>{moved=performance.now();tick||=requestAnimationFr
 function setTyping(v){
   if(v===typing)return;typing=v;
   const E=[hd,...PIN],a=E.map(e=>box(e).top);
-  hd.classList.toggle("typing",v);side();setTimeout(look,360);
+  hd.classList.toggle("typing",v);side();setTimeout(look,380);
   if(calm.matches)return;
-  E.forEach((e,i)=>{const d=a[i]-box(e).top;if(Math.abs(d)>.5)e.animate({transform:[`translateY(${d}px)`,"none"]},{duration:340,easing:"cubic-bezier(.25,.4,.15,1)"})});
+  E.forEach((e,i)=>{const d=a[i]-box(e).top;if(Math.abs(d)>.5)e.animate({transform:[`translateY(${d}px)`,"none"]},{duration:360,easing:"cubic-bezier(.32,.12,.35,1)"})});
 }
 let pre=false;  /* 돋보기에 손이 닿아 미리 늘어나는 중 */
 const sync=()=>{const o=typing||pre||!!q;hd.classList.toggle("open",o);hd.classList.toggle("pre",pre);mag.setAttribute("aria-expanded",o);mag.setAttribute("aria-label",o?"검색 닫기":"검색 열기")};
