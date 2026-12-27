@@ -229,7 +229,8 @@ claude.ai 아티팩트를 고칠 수 있는 곳에서 작업할 때 한다. 그�
 
 - 진행 중인 일 없음. 주인이 당장 필요한 작업이 없다고 함.
 - 2026-12-27부터 작업을 Claude Code로 옮김. 따로 가져갈 파일은 없고 이 저장소가 전부다.
-- Claude Code 클라우드에서는 `pip install playwright fonttools brotli`만 하면 점검이 돌아간다(크롬은 깔려 있음). health.kr과 사이트 주소는 기본으로 막혀 있을 수 있다. 막히면 환경 설정(Edit environment)의 Network access를 Limited로 두고 Allowed domains에 `*.health.kr`과 `plumys.github.io`를 넣어 달라고 주인에게 알려 준다.
+- Claude Code 클라우드에서는 `pip install playwright fonttools brotli`만 하면 점검이 돌아간다(크롬은 깔려 있음). 따로 짠 스크립트에서 크롬을 열 때는 위치를 `/opt/pw-browsers/chromium`으로 적는다.
+- 2026-12-27에 주인이 Default 환경에서 `www.health.kr`과 `plumys.github.io`를 열어 주었다. 이 둘이면 허가사항 원문, 이름으로 찾는 목록, 올린 뒤 사이트 버전 확인이 모두 된다. 다른 환경이라 막혀 있으면 환경 설정(Edit environment)의 Network access를 Limited로 두고 Allowed domains에 이 두 주소를 넣어 달라고 주인에게 알려 준다.
 - 아이폰에서 검색창이 늘어날 때 끊겨 보이던 것을 550e4a3에서 고쳤다. 나아졌는지 주인의 대답은 아직 없음.
 - 허가사항은 2026년 12월에 본 것. 그 뒤에 바뀐 것은 들어 있지 않다.
 - 이미 빼기로 한 것이라 다시 권하지 않는다: 상품 사진, 노란색, 검색창의 ✕와 안내 글, 목록 위 설명 문구, 네모 버튼, 글자로 된 아이콘, 성분의 한글 이름과 상품의 영어 이름.
