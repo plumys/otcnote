@@ -21,7 +21,8 @@
 | `drugs.json` | 약 정보 전부 |
 | `sw.js` | 휴대폰에 저장해 인터넷 없이도 열리게 하고, 새 버전으로 바꿔 주는 서비스 워커 |
 | `manifest.webmanifest` | 홈 화면에 추가할 때의 이름, 아이콘, 색 |
-| `icon-180/192/512.png` | 아이콘. 180은 아이폰·아이패드용 |
+| `icon-180/192/512.png` | 홈 화면 앱 아이콘(흰 바탕). 180은 아이폰·아이패드용 |
+| `icon-tab.svg`, `icon-tab.png` | 브라우저 탭에 나오는 작은 아이콘(투명 바탕). png는 svg를 못 쓰는 브라우저용 |
 | `note-400/500/700/900.woff2` | 굵기별 글꼴. 이 노트에 쓰는 글자만 들어 있음 |
 | `font-license.txt` | 글꼴 라이선스. 글꼴과 함께 두어야 하므로 지우지 않음 |
 | `AGENTS.md`, `CLAUDE.md` | 이 안내서. `CLAUDE.md`는 `AGENTS.md`를 읽으라는 한 줄 |
@@ -32,10 +33,10 @@
 파일마다 주소 뒤의 `?v=...`(내용으로 만든 값)와 `sw.js`의 `const V="note-..."`가 버전이다. 무엇을 고쳤든 저장소 폴더에서 아래를 한 번 돌리면 모두 맞춰진다(리눅스 기준).
 
 ```sh
-for f in drugs.json note-*.woff2 icon-*.png; do
+for f in drugs.json note-*.woff2 icon-*; do
   h=$(sha1sum "$f" | cut -c1-8); sed -i "s/$f?v=[0-9a-f]\{8\}/$f?v=$h/g" index.html sw.js
 done
-A=$(cat index.html drugs.json manifest.webmanifest *.woff2 *.png | sha1sum | cut -c1-8)
+A=$(cat index.html drugs.json manifest.webmanifest *.woff2 icon-* | sha1sum | cut -c1-8)
 sed -i "s/const V=\"note-[0-9a-f]\{8\}\"/const V=\"note-$A\"/" sw.js
 ```
 
@@ -89,7 +90,7 @@ sed -i "s/const V=\"note-[0-9a-f]\{8\}\"/const V=\"note-$A\"/" sw.js
 모양
 
 - 흰 바탕, 파란색 계통(`--blue`), 강조만 붉은색. 노란색은 쓰지 않는다. 화면을 어둡게 쓰는 기기용 색도 함께 있다(`light-dark()`).
-- 제목은 가장 굵은 파란 글씨 "OTC note". 그 왼쪽에 흰 원 안의 파란 돋보기(원 두께 2px, 돋보기 25px). 앱 아이콘도 같은 모양(흰 바탕, 원 안의 파란 돋보기).
+- 제목은 가장 굵은 파란 글씨 "OTC note". 그 왼쪽에 흰 원 안의 파란 돋보기(원 두께 2px, 돋보기 25px). 아이콘도 같은 모양이고 두 종류다. 홈 화면 앱 아이콘은 흰 바탕(투명하게 하면 아이폰이 검게 채움), 브라우저 탭 아이콘은 투명 바탕에 칸을 꽉 채우게 크게, 어두운 탭에서는 밝은 파랑.
 - 보기 줄은 `전체 성분 상품 한약 • 분류⌄`. 테두리 없는 굵은 글씨이고 고른 것만 파랑. 한약과 분류 사이는 가운데 검은 점(글자가 아니라 `.sel::before`로 그린 것)으로 나누고, 화살표는 분류 글자에 가깝게 붙인다.
 - 분류 화살표는 기본 검정, 분류를 고르면 글자와 함께 파랑.
 - 용법 표: 배경 없이 회색 테두리. 1회 용량은 검정, 횟수와 간격은 파랑, 최대는 빨강.
