@@ -1,6 +1,6 @@
 """claude.ai 아티팩트에 올릴 세 파일을 사이트 파일에서 만든다.
 
-    python3 tools/artifact.py [폴더]     기본 폴더: 임시 폴더의 otc-artifact
+    python3 tools/artifact.py ../otc-artifact     폴더를 안 적으면 임시 폴더(claude.ai는 임시 폴더의 파일을 올리지 못함)
 
 휴대폰 저장과 홈 화면에 관한 것만 빼고, 글꼴은 font.css 안에 넣는다. 화면과 동작은 사이트와 같다.
 """
