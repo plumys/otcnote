@@ -1,6 +1,6 @@
 /* 한 번 열면 저장해 두고, 인터넷이 없을 때도 저장본을 보여 준다.
    새 버전이 나오면 바뀐 파일만 받는다 (주소 뒤 ?v= 값이 같으면 전에 받아 둔 것을 그대로 쓴다) */
-const V="note-727eda13", F=["index.html", "manifest.webmanifest", "drugs.json?v=b31ea3a5", "note-400.woff2?v=93f9cc7f", "note-500.woff2?v=bd7de3c8", "note-700.woff2?v=894826dc", "note-900.woff2?v=790755ed", "icon-180.png?v=685b1372", "icon-192.png?v=fd5ab395", "icon-512.png?v=7463d6ac", "icon-tab.png?v=7e04ce19", "icon-tab.svg?v=43d7d590"];
+const V="note-8b631ef4", F=["index.html", "manifest.webmanifest", "drugs.json?v=85126f85", "note-400.woff2?v=93f9cc7f", "note-500.woff2?v=bd7de3c8", "note-700.woff2?v=894826dc", "note-900.woff2?v=790755ed", "icon-180.png?v=685b1372", "icon-192.png?v=fd5ab395", "icon-512.png?v=7463d6ac", "icon-tab.png?v=7e04ce19", "icon-tab.svg?v=43d7d590"];
 let C;const cache=()=>C||=caches.open(V);
 self.addEventListener("install",e=>e.waitUntil((async()=>{
   const c=await caches.open(V);
