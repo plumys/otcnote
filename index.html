@@ -16,7 +16,7 @@
 <link rel="icon" href="icon-tab.png" sizes="96x96" type="image/png">
 <link rel="icon" href="icon-tab.svg" sizes="any" type="image/svg+xml">
 <meta name="claude:search" content="분류별로 약 성분과 상품을 정리한 검색 페이지. 영어명, 한글명, 초성으로 약을 찾고 기전, 복용법, 복약지도, 주의사항을 카드로 펼쳐 본다. 흰 바탕에 파란 제목이 있고, 왼쪽 위 돋보기를 누르면 검색창이 늘어나며 금기와 최대 용량만 빨간색이다. Drug reference notes, medication lookup, pharmacy flashcards.">
-<link rel="preload" href="drugs.json?v=80c235cc" as="fetch" crossorigin>
+<link rel="preload" href="drugs.json?v=c4abfe87" as="fetch" crossorigin>
 <link rel="preload" href="note-400.woff2?v=52c23da9" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="note-500.woff2?v=b396f85e" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="note-700.woff2?v=c738f998" as="font" type="font/woff2" crossorigin>
@@ -551,7 +551,7 @@ addEventListener("hashchange",()=>go(location.hash.slice(1)));
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({q,kind,ch}));
 const start=async s=>{
-  try{const r=await fetch("drugs.json?v=80c235cc");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
+  try{const r=await fetch("drugs.json?v=c4abfe87");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
   catch{$("cnt").textContent="내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";return}
   link();
   $("ch").innerHTML=`<option value="">분류</option>`+CH.map(([n,t])=>`<option value="${n}">${n} ${esc(t)}</option>`).join("");
