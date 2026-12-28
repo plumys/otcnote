@@ -151,6 +151,16 @@ STATE = """()=>({cls:document.getElementById('hd').className,at:document.activeE
 TO_END = """async()=>{let n=-1,same=0;while(same<4){scrollTo(0,1e7);await new Promise(r=>setTimeout(r,70));const m=document.querySelectorAll('details[id],h5').length;if(m===n)same++;else{same=0;n=m}}scrollTo(0,0)}"""
 CLIPPED = """()=>[...document.querySelectorAll('.dose')].filter(d=>{const D=d.getBoundingClientRect();return [...d.children].some(e=>{const r=document.createRange();r.selectNodeContents(e.querySelector('b'));
  const x=r.getBoundingClientRect(),y=e.getBoundingClientRect();return x.right>y.right+.5||y.right>D.right+.5})}).map(d=>d.closest('details').id)"""
+# 상품마다 펼친 카드와 같은 폭의 포함 성분 칸을 만들어, 이름이나 함량이 낱말 가운데에서 끊긴 것을 찾는다
+BROKEN = """async()=>{const D=await(await fetch('drugs.json')).json(),N={},bad=[],box=document.createElement('div');
+ for(const c of D)for(const x of[...c.ing,...c.herb])if(x.en||x.ko)N[x.id]=x.en||x.ko;
+ box.innerHTML='<div class="gb"><div class="gi"><details open><summary></summary><div class="in"><div><div class="chips"></div></div></div></details></div></div>';
+ document.getElementById('out').prepend(box);const chips=box.querySelector('.chips');
+ for(const c of D)for(const p of c.prod){if(!p.ing)continue;chips.innerHTML=p.ing.map(([i,a])=>`<a href="#">${N[i]}${a?` <b>${a}</b>`:''}</a>`).join('');
+  for(const t of[...chips.querySelectorAll('a,b')].flatMap(e=>[...e.childNodes]).filter(n=>n.nodeType===3))
+   for(const m of t.data.matchAll(/[^\\s·/()-]+/g)){const r=document.createRange();r.setStart(t,m.index);r.setEnd(t,m.index+m[0].length);
+    if(new Set([...r.getClientRects()].map(q=>Math.round(q.top))).size>1)bad.push(p.ko+': '+m[0])}}
+ box.remove();return bad}"""
 SPILL = "document.documentElement.scrollWidth-innerWidth"
 click = lambda g, js: g.evaluate(f"()=>{{{js}.click()}}")
 GROUPS = "[...document.querySelectorAll('[data-g]')]"
@@ -173,6 +183,9 @@ def widths(b, url, data, everything=False):
     long = sorted(data, key=lambda c: -len(c["title"]))[:3]
     for w, h, dark in ((390, 844, 0), (320, 640, 0), (820, 1100, 0), (1180, 800, 0), (390, 844, 1)):
         g, bad = view(b, url, w, h, color_scheme="dark" if dark else "light"), []
+        if not dark:
+            cut = g.evaluate(BROKEN)
+            ok(f"폭 {w}: 포함 성분의 이름과 함량이 낱말 가운데에서 끊기지 않음", not cut, (len(cut), cut[:3]))
         for no in [""] + [str(c["no"]) for c in (data if everything and w == 320 else long)]:
             g.select_option("#ch", no)
             g.wait_for_timeout(350)
