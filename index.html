@@ -16,18 +16,18 @@
 <link rel="icon" href="icon-tab.png" sizes="96x96" type="image/png">
 <link rel="icon" href="icon-tab.svg" sizes="any" type="image/svg+xml">
 <meta name="claude:search" content="분류별로 약 성분과 상품을 정리한 검색 페이지. 영어명, 한글명, 초성으로 약을 찾고 기전, 복용법, 복약지도, 주의사항을 카드로 펼쳐 본다. 흰 바탕에 파란 제목이 있고, 왼쪽 위 돋보기를 누르면 검색창이 늘어나며 금기와 최대 용량만 빨간색이다. Drug reference notes, medication lookup, pharmacy flashcards.">
-<link rel="preload" href="drugs.json?v=fc042ebc" as="fetch" crossorigin>
-<link rel="preload" href="note-400.woff2?v=f168390e" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="note-500.woff2?v=2a020ae7" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="note-700.woff2?v=296178b4" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="drugs.json?v=b31ea3a5" as="fetch" crossorigin>
+<link rel="preload" href="note-400.woff2?v=93f9cc7f" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="note-500.woff2?v=bd7de3c8" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="note-700.woff2?v=894826dc" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="note-900.woff2?v=790755ed" as="font" type="font/woff2" crossorigin>
 <style>
 /* OTC Note Sans: Pretendard 1.3.9에서 이 노트에 쓰는 글자만 남긴 글꼴. SIL Open Font License 1.1 (https://openfontlicense.org)
    Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard), with Reserved Font Name 'Pretendard'.
    Adobe(Source), The Inter Project Authors(Inter), The M+ FONTS Project Authors(M PLUS 1)의 글꼴을 바탕으로 함 */
-@font-face{font-family:"OTC Note Sans";font-weight:400;font-display:swap;src:url(note-400.woff2?v=f168390e) format("woff2")}
-@font-face{font-family:"OTC Note Sans";font-weight:500;font-display:swap;src:url(note-500.woff2?v=2a020ae7) format("woff2")}
-@font-face{font-family:"OTC Note Sans";font-weight:700;font-display:swap;src:url(note-700.woff2?v=296178b4) format("woff2")}
+@font-face{font-family:"OTC Note Sans";font-weight:400;font-display:swap;src:url(note-400.woff2?v=93f9cc7f) format("woff2")}
+@font-face{font-family:"OTC Note Sans";font-weight:500;font-display:swap;src:url(note-500.woff2?v=bd7de3c8) format("woff2")}
+@font-face{font-family:"OTC Note Sans";font-weight:700;font-display:swap;src:url(note-700.woff2?v=894826dc) format("woff2")}
 @font-face{font-family:"OTC Note Sans";font-weight:900;font-display:swap;src:url(note-900.woff2?v=790755ed) format("woff2")}
 </style>
 <style>
@@ -551,7 +551,7 @@ addEventListener("hashchange",()=>go(location.hash.slice(1)));
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({q,kind,ch}));
 const start=async s=>{
-  try{const r=await fetch("drugs.json?v=fc042ebc");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
+  try{const r=await fetch("drugs.json?v=b31ea3a5");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
   catch{$("cnt").textContent="내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";return}
   link();
   $("ch").innerHTML=`<option value="">분류</option>`+CH.map(([n,t])=>`<option value="${n}">${n} ${esc(t)}</option>`).join("");
