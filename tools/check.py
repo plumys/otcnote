@@ -92,13 +92,17 @@ def files():
     PAGE, INFO = "https://www.health.kr/drug/", "https://www.health.kr/drug-info/ingredient/"
     ok("출처는 약학정보원뿐", not (hit := [x.get("ko") for x in prod + herb if x.get("src", PAGE)[:len(PAGE)] != PAGE] + [x["en"] for x in ing if x.get("src", INFO)[:len(INFO)] != INFO]), hit[:5])
     ok("출처가 없는 상품과 한약은 내용도 비어 있음", not (hit := [x["ko"] for x in prod + herb if not x.get("src") and any(x.get(k) for k in ("dose", "age", "say", "key", "warn", "dn", "comp", "use", "mf", "ref"))]), hit[:5])
-    ok("성분의 계열과 약리기전은 약학정보원 성분정보 주소(src)가 있을 때만 (책에서 채운 약리기전은 mb:1)", not (hit := [x["en"] for x in ing if (x.get("moa") and not x.get("mb") or x.get("cls")) and not x.get("src")]), hit[:5])
+    ok("성분의 계열과 약리기전은 약학정보원 성분정보 주소(src)가 있을 때만 (책에서 채운 약리기전 mb는 빼고)", not (hit := [x["en"] for x in ing if (x.get("moa") and not x.get("mb") or x.get("cls")) and not x.get("src")]), hit[:5])
     base = {i: x for i, (p, x) in cards.items() if p == "prod" and x.get("src") and len(x["ing"]) == 1}
     # mo: 그 성분 하나만 든 상품의 id, 노트에 없는 상품이면 [이름, 주소]
     from_ = lambda x, m: m in base and base[m]["ing"][0][0] == x["id"] if isinstance(m, str) else len(m) == 2 and m[1].startswith(PAGE)
     ok("약리기전의 근거(mo)는 그 성분 하나만 든 상품", not (hit := [(x["en"], m) for x in ing for m in x.get("mo", []) if not x.get("moa") or not from_(x, m)]), hit[:3])
+    # mb: 책에서 채운 약리기전의 근거. [[인쇄된 쪽, 책에서 찾을 말], ...]
+    page = lambda m: isinstance(m, list) and len(m) == 2 and type(m[0]) is int and 0 < m[0] < 689 and isinstance(m[1], str) and m[1].strip()
+    ok("책에서 채운 약리기전(mb)은 쪽과 찾을 말이 있고 다른 근거(mo)와 섞이지 않음", not (hit := [x["en"] for x in ing if "mb" in x and not (x.get("moa") and "mo" not in x and isinstance(x["mb"], list) and x["mb"] and all(map(page, x["mb"])))]), hit[:5])
     ok("약리기전은 화살표(→)로 짧게 (80자 안, 마침표로 끝내지 않음)", not (hit := [(x["en"], len(x["moa"])) for x in ing if x.get("moa") and (len(x["moa"]) > 80 or re.search(r"->|=>|→(?! )|(?<! )→|\.$|prostaglandin", x["moa"]))]), hit[:5])
-    ok("약리기전은 대부분 화살표가 있음", sum("→" in x.get("moa", "") for x in ing) > .9 * sum("moa" in x for x in ing))
+    kpic = [x for x in ing if "moa" in x and "mb" not in x]  # 책의 생약 설명은 작용만 적힌 것이 많아 뺀다
+    ok("약학정보원에서 채운 약리기전은 대부분 화살표가 있음", sum("→" in x["moa"] for x in kpic) > .9 * len(kpic))
     ok("성분의 복약지도는 줄마다 그 성분 하나만 든 상품의 허가사항이 근거", not (hit := [(x["en"], s[1]) for x in ing for s in x["say"] if s[3] not in base or base[s[3]]["ing"][0][0] != x["id"]]), hit[:3])
     ok("상품에 든 성분은 모두 카드가 있음", not (lost := {a for x in prod for a, *_ in x["ing"] if cards.get(a, " ")[0] not in ("ing", "herb")}), list(lost)[:5])
     away = [(c["no"], cards[p["id"]][1]["ko"], a) for c in data for p in c["prod"] for a, *_ in cards[p["id"]][1]["ing"] if cards[a][0] == "ing" and a not in {x["id"] for x in c["ing"]}]
@@ -108,13 +112,15 @@ def files():
     ok("짐작하거나 덧붙였다는 말이 없음", not (hit := [x.get("ko") for i, (_, x) in cards.items() if re.search(guess, text[i].replace(json.dumps(x.get("moa", ""), ensure_ascii=False), ""))]), hit[:5])
     left = [x["ko"] for x in prod + herb if x.get("src") and not x.get("ok")]
     ok("출처가 있는 상품과 한약은 모두 원문과 문장마다 대조함 (끝나면 tools/source.py --done 이름)", not left, (len(left), left[:5]))
-    print(f"        대조한 상품 {sum('ok' in x for x in prod)}개, 한약 {sum('ok' in x for x in herb)}개. 약리기전을 채운 성분 {sum('moa' in x for x in ing)}/{len(ing)}")
+    print(f"        대조한 상품 {sum('ok' in x for x in prod)}개, 한약 {sum('ok' in x for x in herb)}개. 약리기전을 채운 성분 {sum('moa' in x for x in ing)}/{len(ing)} (그 가운데 책에서 {sum('mb' in x for x in ing)})")
 
     blank = [x["ko"] for x in prod + herb if not x.get("src")]
     ok("출처가 없는 약에는 확인 필요 표시(chk)가 있음", all(x.get("src") or x.get("chk") for x in prod + herb))
     ok("안내서의 '아직 확인하지 못한 것'과 같음", all(n in guide for n in blank), [n for n in blank if n not in guide])
     lack = {k: sum(1 for x in ing if x.get("src") and not x.get(k)) for k in ("cls", "moa")}
     ok("안내서에 적힌 계열과 약리기전의 미확인 개수가 맞음", f"계열 {lack['cls']}개, 약리기전 {lack['moa']}개" in guide, lack)
+    none, mb = [x["en"] for x in ing if not x.get("moa")], sum("mb" in x for x in ing)
+    ok("약리기전이 미확인인 성분의 이름과 책에서 채운 개수가 안내서와 같음", all(n in guide for n in none) and f"모두 {len(none)}개" in guide and f"약리기전 {mb}개는" in guide, (len(none), mb, [n for n in none if n not in guide][:5]))
     return data, cards
 
 

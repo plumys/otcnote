@@ -4,7 +4,8 @@
     python3 tools/source.py --diff [이름 …]   원문에서 찾지 못한 말이 있거나 이름이 약학정보원과 다른 카드를 보여 줌. 이름을 적으면 그 약만
     python3 tools/source.py --show 이름       카드와 원문(성분, 효능, 용법, 주의사항, 복약정보)을 함께 봄
     python3 tools/source.py --find [이름 …]   약학정보원에서 이름으로 찾아 제품명, 성분, 회사, 주소를 보여 줌 (크롬 필요). 이름이 없으면 출처를 못 찾은 것 모두
-    python3 tools/source.py --ing            상품 원문에 걸린 성분 주소를 모아 성분정보를 내려받고, 성분 카드마다 약효분류와 작용기전을 보여 줌
+    python3 tools/source.py --ing            상품 원문에 걸린 성분 주소를 모아 성분정보를 내려받고, 약리기전이 없거나 책에서 채운 성분의 약효분류와 작용기전을 보여 줌
+    python3 tools/source.py --book [이름 …]   책에서 채운 약리기전과, 책의 몇 쪽에서 무슨 말을 찾으면 되는지 보여 줌 (인터넷 없이 됨)
     python3 tools/source.py --done 이름 …     문장마다 대조를 마친 약에 오늘 날짜(ok)를 적음
 
 --diff 는 사람이 읽을 곳을 좁혀 줄 뿐이다. 걸린 것은 원문을 읽고 고치거나 지우고, 걸리지 않아도 뜻이 같은지는 읽어야 안다.
@@ -296,6 +297,17 @@ def find(names):
         print(f"\n[{n}] {max(total, len(rows))}개" + (f" 가운데 {len(rows)}개" if total > len(rows) else "") + "".join(f"\n  {SITE}{h}  {t[:200]}" for h, t in rows), flush=True)
 
 
+look = lambda x: ", ".join(f"{p}쪽 '{w}'" for p, w in x["mb"])  # 책에서 볼 곳
+
+
+def book(names):
+    _, cards = note()
+    got = [(no, x) for kind, no, _, x in cards.values() if x.get("mb") and (not names or any(n.lower() in " ".join([x["en"], x["ko"], x.get("alt", "")]).lower() for n in names))]
+    for no, x in got:
+        print(f"[{no}] {x['en']}{'' if x['en'].startswith(x['ko']) else ' ' + x['ko']}\n     {x['moa']}\n     {look(x)}   {x.get('src', '성분정보 없음')}")
+    print(f"\n책에서 채운 약리기전 {len(got)}개. 어느 책인지와 고치는 법은 AGENTS.md의 '책에서 채운 약리기전'에 있다")
+
+
 def ingredients():
     _, cards = note()
     seen, kpic, single, near = {}, {}, {}, {}  # near: 성분 id → 그 성분이 든 상품 원문에 나온 성분 주소
@@ -327,7 +339,7 @@ def ingredients():
         save(f"{SITE}/drug-info/ingredient/{c}", OUT / "ing" / (c + ".txt"), "작용기전")
     left = []
     for kind, no, _, x in cards.values():
-        if kind != "ing" or x.get("moa"):
+        if kind != "ing" or x.get("moa") and not x.get("mb"):
             continue
         mine = [key(x["en"])] + [key(w) for w in x["ko"].split() + x.get("alt", "").split()]
         like = {c: max(difflib.SequenceMatcher(None, a, key(b)).ratio() for a in mine for b in seen[c] if b) for c in near.get(x["id"], ())}
@@ -340,7 +352,7 @@ def ingredients():
         at = [i for i, l in enumerate(ls) if l == "작용기전"]
         stop = next((i for i in range(at[-1] + 1, len(ls)) if ls[i] in ("약동학", "구조식", "동의어", "성분명", "법적 고지", "임부 투여등급")), at[-1] + 8) if at else 0
         ko, en = seen.get(c, ("", ""))
-        print(f"\n[{no}] {x['en']}  = {ko} ({en}) {SITE}/drug-info/ingredient/{c}{'' if x['id'] in single or x.get('src') else '   (이름이 비슷한 것. 맞는지 볼 것)'}\n   약효분류: {' > '.join(kpic.get(en, [])) or '-'}\n   작용기전: {' '.join(ls[at[-1] + 1:stop])[:900] if at else '없음'}")
+        print(f"\n[{no}] {x['en']}  = {ko} ({en}) {SITE}/drug-info/ingredient/{c}{'' if x['id'] in single or x.get('src') else '   (이름이 비슷한 것. 맞는지 볼 것)'}\n   약효분류: {' > '.join(kpic.get(en, [])) or '-'}\n   작용기전: {' '.join(ls[at[-1] + 1:stop])[:900] if at else '없음'}" + (f"\n   지금은 책에서: {x['moa']}  ({look(x)})" if x.get("mb") else ""))
     if left:
         print("\n짝을 못 찾은 성분:", ", ".join(left))
 
@@ -358,7 +370,7 @@ def done(names):
 
 
 if __name__ == "__main__":
-    todo = {"--get": lambda a: get(), "--diff": diff, "--show": show, "--find": find, "--ing": lambda a: ingredients(), "--done": done}
+    todo = {"--get": lambda a: get(), "--diff": diff, "--show": show, "--find": find, "--ing": lambda a: ingredients(), "--book": book, "--done": done}
     if len(sys.argv) < 2 or sys.argv[1] not in todo:
         raise SystemExit(__doc__)
     todo[sys.argv[1]](sys.argv[2:])
