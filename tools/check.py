@@ -76,19 +76,32 @@ def files():
     ok("분류 번호가 차례대로", [c["no"] for c in data] == list(range(1, len(data) + 1)))
     ok("같은 id로 내용을 두 번 쓰지 않음", not twice, twice[:5])
     ok("다른 분류에서 가리키는 약이 모두 있음", all(r in cards for r in refs), [r for r in refs if r not in cards][:5])
-    need = {"prod": {"ko", "g", "ing", "dose", "age", "say", "key"}, "ing": {"en", "ko", "cls", "moa", "say"}, "herb": {"ko", "comp", "use", "dose", "say", "key"}}
+    need = {"prod": {"ko", "g", "ing", "dose", "age", "say", "key"}, "ing": {"en", "ko", "say"}, "herb": {"ko", "comp", "use", "dose", "say", "key"}}
     ok("꼭 있어야 하는 칸이 있음", not (lack := [(i, need[p] - set(x)) for i, (p, x) in cards.items() if need[p] - set(x)]), lack[:3])
     shape = [i for i, (p, x) in cards.items() if any(len(s) not in (2, 3) or len(s) == 3 and s[2] != "max" for s in x.get("dose", []))
-             or any(s[0] not in "yn" or len(s) not in (2, 3) for s in x["say"]) or any(len(k) not in (2, 3) or len(k) == 3 and k[2] not in (0, 1) for f in ("key", "warn") for k in x.get(f, []))]
+             or any(s[0] not in "yn" or len(s) not in ((4,) if p == "ing" else (2, 3)) for s in x["say"]) or any(len(k) not in (2, 3) or len(k) == 3 and k[2] not in (0, 1) for f in ("key", "warn") for k in x.get(f, []))]
     ok("용법 표, 복약지도, 주의사항의 모양", not shape, shape[:5])
-    ids = {x["id"] for x in ing}
-    ok("상품의 성분이 성분 카드로 이어짐", not (lost := {a for x in prod for a, *_ in x["ing"] if re.fullmatch(r"[a-z0-9-]+", a) and a not in ids}), list(lost)[:5])
     text = {i: json.dumps({k: v for k, v in x.items() if k not in ("id", "src")}, ensure_ascii=False) for i, (_, x) in cards.items()}
     for name, rx in (("범위에 물결표(~)를 쓰지 않음", "~"), ("'~세요' 말투를 쓰지 않음", "세요"), ("책, 챕터, 장, 쪽이라는 말이 없음", r"챕터|책|\d장\b|\d쪽")):
         ok(name, not (hit := [i for i, t in text.items() if re.search(rx, t)]), hit[:5])
     ok("분류 이름에 괄호가 없음", not [c["title"] for c in data if "(" in c["title"]])
     unit = r"(?i)(?:mg|mcg|ml|iu|kg|g)(?![a-z])"
-    ok("상품명은 한글만, 성분 이름은 영어만", not (hit := [x["ko"] for x in prod if re.search("[A-Za-z]{2}", re.sub(unit, "", x["ko"]))] + [x["en"] for x in ing if re.search("[가-힣]", x["en"])]), hit[:5])
+    ok("상품명은 한글만, 성분 이름은 영어만 (생약은 한글)", not (hit := [x["ko"] for x in prod if re.search("[A-Za-z]{2}", re.sub(unit, "", x["ko"]))] + [x["en"] for x in ing if re.search("[가-힣]", x["en"]) and x["en"].split("-")[0] != x["ko"] and not re.fullmatch(r"[A-Za-z' -]+ \([가-힣]+\)", x["en"])]), hit[:5])
+
+    print("[대원칙: 목록 말고는 약학정보원의 허가사항만]")  # 안내서 맨 앞의 대원칙
+    PAGE, INFO = "https://www.health.kr/drug/", "https://www.health.kr/drug-info/ingredient/"
+    ok("출처는 약학정보원뿐", not (hit := [x.get("ko") for x in prod + herb if x.get("src", PAGE)[:len(PAGE)] != PAGE] + [x["en"] for x in ing if x.get("src", INFO)[:len(INFO)] != INFO]), hit[:5])
+    ok("출처가 없는 상품과 한약은 내용도 비어 있음", not (hit := [x["ko"] for x in prod + herb if not x.get("src") and any(x.get(k) for k in ("dose", "age", "say", "key", "warn", "dn", "comp", "use", "mf", "ref"))]), hit[:5])
+    ok("성분의 계열과 약리기전은 약학정보원 성분정보 주소(src)가 있을 때만", not (hit := [x["en"] for x in ing if (x.get("moa") or x.get("cls")) and not x.get("src")]), hit[:5])
+    base = {i: x for i, (p, x) in cards.items() if p == "prod" and x.get("src") and len(x["ing"]) == 1}
+    ok("성분의 복약지도는 줄마다 그 성분 하나만 든 상품의 허가사항이 근거", not (hit := [(x["en"], s[1]) for x in ing for s in x["say"] if s[3] not in base or base[s[3]]["ing"][0][0] != x["id"]]), hit[:3])
+    ok("상품에 든 성분은 모두 카드가 있음", not (lost := {a for x in prod for a, *_ in x["ing"] if cards.get(a, " ")[0] not in ("ing", "herb")}), list(lost)[:5])
+    away = [(c["no"], cards[p["id"]][1]["ko"], a) for c in data for p in c["prod"] for a, *_ in cards[p["id"]][1]["ing"] if cards[a][0] == "ing" and a not in {x["id"] for x in c["ing"]}]
+    ok("그 성분이 상품과 같은 분류에도 있음", not away, away[:3])
+    guess = r"따로 적은|일반적으로|로 보임|으로 봄|계산한 값|계산값|추정|짐작|(?<![가-힣])아마(?![가-힣])|같은 종류|허가사항에 없는|허가 정보에는 없|때문에 적은"
+    ok("짐작하거나 덧붙였다는 말이 없음", not (hit := [cards[i][1].get("ko") for i, t in text.items() if re.search(guess, t)]), hit[:5])
+    print(f"        원문과 문장마다 대조한 것: 상품 {sum('ok' in x for x in prod)}/{sum('src' in x for x in prod)}, 한약 {sum('ok' in x for x in herb)}/{sum('src' in x for x in herb)}, 약리기전을 채운 성분 {sum('moa' in x for x in ing)}/{len(ing)}")
+
     blank = [x["ko"] for x in prod + herb if not x.get("src")]
     ok("출처가 없는 약에는 확인 필요 표시(chk)가 있음", all(x.get("src") or x.get("chk") for x in prod + herb))
     ok("안내서의 '아직 확인하지 못한 것'과 같음", all(n in guide for n in blank), [n for n in blank if n not in guide])
@@ -96,12 +109,12 @@ def files():
 
 
 # ---------------------------------------------------------------- 브라우저
-def launch(p):
-    """깔려 있는 크롬을 찾아 연다"""
+def launch(p, out=False):
+    """깔려 있는 크롬을 찾아 연다. out: 바깥 인터넷에 나가야 할 때(환경의 프록시를 쓴다)"""
     tries = [{}, {"channel": "chrome"}, {"channel": "msedge"}] + [{"executable_path": c} for c in (os.environ.get("CHROME_PATH"), *map(shutil.which, ("google-chrome", "chromium", "chrome", "chromium-browser"))) if c]
     for t in tries:
         try:
-            return p.chromium.launch(args=["--no-proxy-server"], **t)
+            return p.chromium.launch(args=[] if out else ["--no-proxy-server"], **t)
         except Exception as e:
             last = e
     raise SystemExit(f"크롬을 열지 못함. playwright install chromium 을 실행하거나 CHROME_PATH에 크롬 위치를 적을 것\n{str(last)[:300]}")
