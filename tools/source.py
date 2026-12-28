@@ -262,11 +262,26 @@ def find(names):
     if not names:
         names = [x["ko"] for k, *_, x in note()[1].values() if k != "ing" and not x.get("src")]
     g = browser()
+
+    def ready(want):
+        """목록이 다 그려질 때까지 기다리고 몇 건인지 돌려줌 (이 사이트는 wait_for_function을 막아 둠)"""
+        for _ in range(120):
+            m = re.search(r"([\d,]+)\s*건", g.evaluate("()=>document.querySelector('main')?.innerText||''"))
+            total = int(m[1].replace(",", "")) if m else -1
+            if total == 0 or total > 0 and g.evaluate("()=>new Set([...document.querySelectorAll('main a[href^=\"/drug/\"]')].map(a=>a.getAttribute('href'))).size") >= min(total, want) * .9:
+                return total
+            time.sleep(.25)
+        return total
+
     for n in names:
-        g.goto(f"{SITE}/drugs?search_word={urllib.parse.quote(n)}", wait_until="networkidle")
-        g.wait_for_function("!document.querySelector('main').innerText.includes('검색 중')", timeout=60000)
-        rows = g.evaluate("""()=>[...document.querySelectorAll('main a[href^="/drug/"]')].map(a=>{let r=a;for(let i=0;i<6&&!/일반|전문/.test(r.innerText);i++)r=r.parentElement;return [a.getAttribute('href'),r.innerText.replace(/\\s*\\n\\s*/g,' | ')]})""")
-        print(f"\n[{n}] {len(rows)}개" + "".join(f"\n  {SITE}{h}  {t[:200]}" for h, t in rows))
+        g.goto(f"{SITE}/drugs?search_word={urllib.parse.quote(n)}", wait_until="domcontentloaded")
+        total = ready(20)
+        if total > 20:  # 처음에는 20개만 나온다
+            g.evaluate("""()=>{const s=[...document.querySelectorAll('main select')].find(s=>[...s.options].some(o=>o.text.includes('100개')));if(!s)return;const v=[...s.options].find(o=>o.text.includes('100개')).value;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,v);s.dispatchEvent(new Event('change',{bubbles:true}))}""")
+            ready(100)
+        rows = g.evaluate("""()=>[...document.querySelectorAll('main a[href^="/drug/"]')].map(a=>{let r=a;for(let i=0;i<6&&!/일반|전문/.test(r.innerText);i++)r=r.parentElement;return [a.getAttribute('href'),r.innerText.replace(/이미지 없음/g,'').trim().replace(/\\s*\\n\\s*/g,' | ')]})""")
+        rows = list(dict(reversed(rows)).items())[::-1]  # 한 제품에 주소가 여러 번 걸려 있음
+        print(f"\n[{n}] {max(total, len(rows))}개" + (f" 가운데 {len(rows)}개" if total > len(rows) else "") + "".join(f"\n  {SITE}{h}  {t[:200]}" for h, t in rows), flush=True)
 
 
 def ingredients():
