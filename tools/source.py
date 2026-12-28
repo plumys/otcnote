@@ -175,6 +175,8 @@ def missing(phrase, src):
                 sure.append(v + (u or ""))
     t = NUM.sub(" ", t)
     for k, alts in TERMS:
+        if k not in t:  # 정규식은 느려서 글자가 있을 때만 씀
+            continue
         found = re.search((r"(?<![a-z])" + re.escape(k) + r"(?![a-z])") if k[0].isascii() else re.escape(k), t)
         if found:
             if any(a and a in src for a in alts + [flat(k)]):

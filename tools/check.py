@@ -101,7 +101,9 @@ def files():
     guess = r"따로 적은|일반적으로|로 보임|으로 봄|계산한 값|계산값|추정|짐작|(?<![가-힣])아마(?![가-힣])|같은 종류|허가사항에 없는|허가 정보에는 없|때문에 적은"
     # 약리기전의 "~로 보임, 추정됨"은 원문에 있는 말이라 보지 않는다
     ok("짐작하거나 덧붙였다는 말이 없음", not (hit := [x.get("ko") for i, (_, x) in cards.items() if re.search(guess, text[i].replace(json.dumps(x.get("moa", ""), ensure_ascii=False), ""))]), hit[:5])
-    print(f"        원문과 문장마다 대조한 것: 상품 {sum('ok' in x for x in prod)}/{sum('src' in x for x in prod)}, 한약 {sum('ok' in x for x in herb)}/{sum('src' in x for x in herb)}, 약리기전을 채운 성분 {sum('moa' in x for x in ing)}/{len(ing)}")
+    left = [x["ko"] for x in prod + herb if x.get("src") and not x.get("ok")]
+    ok("출처가 있는 상품과 한약은 모두 원문과 문장마다 대조함 (끝나면 tools/source.py --done 이름)", not left, (len(left), left[:5]))
+    print(f"        대조한 상품 {sum('ok' in x for x in prod)}개, 한약 {sum('ok' in x for x in herb)}개. 약리기전을 채운 성분 {sum('moa' in x for x in ing)}/{len(ing)}")
 
     blank = [x["ko"] for x in prod + herb if not x.get("src")]
     ok("출처가 없는 약에는 확인 필요 표시(chk)가 있음", all(x.get("src") or x.get("chk") for x in prod + herb))
