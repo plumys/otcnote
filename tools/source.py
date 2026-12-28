@@ -27,6 +27,7 @@ _page = None
 class Text(html.parser.HTMLParser):
     """화면 글을 줄마다 나눈다. 성분 이름에 걸린 주소는 «I000039»처럼 뒤에 붙인다"""
     BLOCK = {"p", "div", "li", "ul", "ol", "tr", "td", "th", "dt", "dd", "dl", "section", "article", "main", "header", "footer", "nav", "button", "br", "table", "h1", "h2", "h3", "h4", "h5", "h6", "label", "option"}
+    CELL = re.compile(r"labelCell|valueCell|groupTitle|pathChip|pathStep|pathSep")  # 표의 칸 이름, 값, 약효분류의 단계
     SKIP = {"script", "style", "noscript", "svg", "head", "template"}
 
     def __init__(self):
@@ -42,9 +43,11 @@ class Text(html.parser.HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag in self.SKIP:
             self.skip += 1
-        elif tag in self.BLOCK:
+        elif tag in self.BLOCK or self.CELL.search(kind := dict(attrs).get("class") or ""):
             self.cut()
-        elif tag == "a":
+        elif re.search(r"__amt\b", kind):  # 성분 이름과 함량 사이
+            self.now += " | "
+        if tag == "a":
             m = re.search(r"/drug-info/ingredient(?:\?code=|/)([\w-]+)", dict(attrs).get("href") or "")
             self.code = m[1] if m else ""
 
@@ -273,7 +276,9 @@ def ingredients():
         if kind == "ing" or not x.get("src") or not saved(x).exists():
             continue
         p = parts(saved(x).read_text("utf-8"))
-        here = re.findall(r"([^\n«]+?)\s*«([\w-]+)»\s*(?:\n?\(([^\n]*)\))?", p.get("성분 / 함량", ""))
+        # 한 줄이 "한글 이름 «성분코드» (영어 이름) | 함량"
+        rows = [re.match(r"^(.*?)\s*«([\w-]+)»\s*(?:\((.*)\))?\s*$", l.partition(" | ")[0]) for l in p.get("성분 / 함량", "").split("\n")]
+        here = [(m[1], m[2], m[3] or "") for m in rows if m]
         for ko, c, en in here:
             seen[c] = (ko.strip(), en.strip())
         for i, _ in x.get("ing", []):
