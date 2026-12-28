@@ -16,7 +16,7 @@
 <link rel="icon" href="icon-tab.png" sizes="96x96" type="image/png">
 <link rel="icon" href="icon-tab.svg" sizes="any" type="image/svg+xml">
 <meta name="claude:search" content="분류별로 약 성분과 상품을 정리한 검색 페이지. 영어명, 한글명, 초성으로 약을 찾고 기전, 복용법, 복약지도, 주의사항을 카드로 펼쳐 본다. 흰 바탕에 파란 제목이 있고, 왼쪽 위 돋보기를 누르면 검색창이 늘어나며 금기와 최대 용량만 빨간색이다. Drug reference notes, medication lookup, pharmacy flashcards.">
-<link rel="preload" href="drugs.json?v=22d67688" as="fetch" crossorigin>
+<link rel="preload" href="drugs.json?v=cfd6e5ed" as="fetch" crossorigin>
 <link rel="preload" href="note-400.woff2?v=75d70183" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="note-500.woff2?v=2043e2ef" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="note-700.woff2?v=5b713e0f" as="font" type="font/woff2" crossorigin>
@@ -292,7 +292,7 @@ const body=d=>{
   if(d.k==="ing")return `<div class="in">
     <div><h4>약리기전${d.moa?"":" (미확인)"}</h4>${d.moa?`<p>${esc(d.moa)}</p>`:""}</div>${d.say.length?say(d.say):""}
     ${d.prods.length?`<div><h4>들어 있는 상품</h4><div class="chips">${d.prods.map(p=>`<a href="#${esc(p.id)}">${esc(p.ko)}</a>`).join("")}</div></div>`:""}
-    <p class="src">${where(d)}<br>${d.src?`<a href="${esc(d.src)}">약학정보원 성분정보 보기</a>`:`<a href="${KPIC+encodeURIComponent(d.en.replace(/ \(.*/,""))}">약학정보원에서 이 성분 찾기</a>`}${[...new Set(d.say.map(s=>s[3]))].map(i=>`<br>복약지도: <a href="${esc(byId[i].src)}">${esc(byId[i].ko)} 허가사항 원문 보기</a><span class="tag">식약처</span>`).join("")}</p></div>`;
+    <p class="src">${where(d)}<br>${d.src?`<a href="${esc(d.src)}">약학정보원 성분정보 보기</a>`:`<a href="${KPIC+encodeURIComponent(d.en.replace(/ \(.*/,""))}">약학정보원에서 이 성분 찾기</a>`}${(d.mo||[]).map(m=>byId[m]?[byId[m].ko,byId[m].src]:m).map(([n,u])=>`<br>약리기전: <a href="${esc(u)}">${esc(n)} 복약정보 원문 보기</a>`).join("")}${[...new Set(d.say.map(s=>s[3]))].map(i=>`<br>복약지도: <a href="${esc(byId[i].src)}">${esc(byId[i].ko)} 허가사항 원문 보기</a><span class="tag">식약처</span>`).join("")}</p></div>`;
   return `<div class="in">
     ${d.chk?`<p class="chk"><b>확인 필요</b> ${esc(d.chk)}</p>`:""}${d.dn?`<p class="src">${esc(d.dn)}</p>`:""}
     ${d.say.length?say(d.say):""}
@@ -551,7 +551,7 @@ addEventListener("hashchange",()=>go(location.hash.slice(1)));
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({q,kind,ch}));
 const start=async s=>{
-  try{const r=await fetch("drugs.json?v=22d67688");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
+  try{const r=await fetch("drugs.json?v=cfd6e5ed");if(!r.ok)throw r.status;(await r.json()).forEach(add)}
   catch{$("cnt").textContent="내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";return}
   link();
   $("ch").innerHTML=`<option value="">분류</option>`+CH.map(([n,t])=>`<option value="${n}">${n} ${esc(t)}</option>`).join("");
