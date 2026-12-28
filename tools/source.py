@@ -1,7 +1,7 @@
 """약학정보원 원문을 내려받아 카드의 문장과 견준다. 저장소 어디서 실행해도 된다.
 
     python3 tools/source.py --get            노트가 가리키는 원문을 모두 내려받음 (저장소 옆 otc-source 폴더. 이미 있는 것은 건너뜀)
-    python3 tools/source.py --diff [이름 …]   원문에서 찾지 못한 말이 있는 카드를 보여 줌. 이름을 적으면 그 약만
+    python3 tools/source.py --diff [이름 …]   원문에서 찾지 못한 말이 있거나 이름이 약학정보원과 다른 카드를 보여 줌. 이름을 적으면 그 약만
     python3 tools/source.py --show 이름       카드와 원문(성분, 효능, 용법, 주의사항, 복약정보)을 함께 봄
     python3 tools/source.py --find [이름 …]   약학정보원에서 이름으로 찾아 제품명, 성분, 회사, 주소를 보여 줌 (크롬 필요). 이름이 없으면 출처를 못 찾은 것 모두
     python3 tools/source.py --ing            상품 원문에 걸린 성분 주소를 모아 성분정보를 내려받고, 성분 카드마다 약효분류와 작용기전을 보여 줌
@@ -212,6 +212,13 @@ def claims(kind, x):
         yield from ((k[0], v) for v in re.split(r",\s*(?![^()]*\))|\s·\s|\.\s+|:\s", k[1]) if v.strip())
 
 
+def renamed(name, text):
+    """약학정보원의 제품 이름이 카드와 다르면 그 이름. 뒤에 함량이나 노즐만 더 붙은 것은 같은 이름으로 본다"""
+    real = next((l.strip() for l in text.partition("의약품 상세정보\n")[2].split("\n") if l.strip()), "")
+    a, b = (re.sub(r"\([^()]*\)|[\s·]", "", s).lower() for s in (name, real))
+    return "" if b.startswith(a) and re.fullmatch(r"(\d.*|.*노즐)?", b[len(a):]) else real
+
+
 def diff(names):
     _, cards = note()
     got = lost = bad = 0
@@ -220,7 +227,10 @@ def diff(names):
             lost += 1
             continue
         got += 1
-        src, seen, out = flat(saved(x).read_text("utf-8")), set(), []
+        text = saved(x).read_text("utf-8")
+        src, seen, out = flat(text), set(), []
+        if real := renamed(x["ko"] if kind == "prod" else x["ref"], text):
+            out.append(f"     이름 | {x['ko'] if kind == 'prod' else x['ref']}  <- 약학정보원에는 {real}")
         for where, v in claims(kind, x):
             sure, maybe = missing(v, src)
             if (sure or maybe) and (where, v) not in seen:
