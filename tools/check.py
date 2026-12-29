@@ -9,7 +9,7 @@
 필요한 것: pip install playwright 와 크롬(깔려 있는 크롬이나 Edge를 찾아 쓴다. 없으면 playwright install chromium)
 실제 아이폰은 여기서 시험할 수 없다. 움직임의 느낌은 주인이 휴대폰에서 봐야 한다.
 """
-import functools, http.server, json, os, random, re, shutil, sys, tempfile, threading
+import functools, http.server, json, os, random, re, shutil, subprocess, sys, tempfile, threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,6 +41,10 @@ def files():
     ok("올리면 안 되는 파일 없음 (책 PDF 등)", not [n for n in here if n.lower().endswith((".pdf", ".zip", ".docx", ".hwp"))])
 
     ok("안내서와 README에 여는 중괄호 두 개나 중괄호+%가 없음 (GitHub Pages가 명령으로 읽다 실패함)", not [f.name for f in ROOT.glob("*.md") if re.search(r"\{[{%]", f.read_text("utf-8"))])
+    if shutil.which("git") and (ROOT / ".git").exists():
+        who = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%h %ae %ce"], capture_output=True, text=True).stdout.splitlines()
+        bad = [w.split()[0] for w in who if any("noreply" not in m for m in w.split()[1:])]
+        ok("커밋의 이메일이 모두 noreply 주소임 (누구나 볼 수 있음)", not bad, bad[:5])
 
     print("[속도와 화면 규칙]")  # 안내서의 '느려지지 않게', '고치다 걸렸던 것'
     css = re.sub(r"/\*.*?\*/", "", "".join(re.findall(r"<style>(.*?)</style>", page, re.S)), flags=re.S)
