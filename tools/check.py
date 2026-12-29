@@ -112,7 +112,7 @@ def files():
     ok("분류의 차례와 쪽의 차례가 같음 (다른 분류의 쪽을 잘못 적지 않았는지)", all(a[1] < b[0] for a, b in zip(span, span[1:])), [(a, b) for a, b in zip(span, span[1:]) if a[1] >= b[0]][:3])
     ok("성분은 자리마다 쪽(p)이나 그 성분이 든 같은 분류의 상품(by) 가운데 하나가 있음", not (hit := [(n, x["id"]) for n, part, x, here in spot if part == "ing" and ("p" in x) == ("by" in x) or "by" in x and not (part == "ing" and x["by"] in here and has(x["by"], x["id"]))]), hit[:5])
     bare = {part: sum(1 for _, t, x, _ in spot if t == part and "p" not in x) for part in ("prod", "herb")}
-    ok("쪽을 적어 두지 않은 상품과 한약의 개수가 안내서와 같음", f"상품 {bare['prod']}곳, 한약 {bare['herb']}곳" in guide, bare)
+    ok("쪽을 적어 두지 않은 상품과 한약의 개수가 안내서와 같음", not any(bare.values()) or f"상품 {bare['prod']}곳, 한약 {bare['herb']}곳" in guide, bare)
     ok("약리기전은 화살표(→)로 짧게 (80자 안, 마침표로 끝내지 않음)", not (hit := [(x["en"], len(x["moa"])) for x in ing if x.get("moa") and (len(x["moa"]) > 80 or re.search(r"->|=>|→(?! )|(?<! )→|\.$|prostaglandin", x["moa"]))]), hit[:5])
     kpic = [x for x in ing if "moa" in x and "mb" not in x]  # 책의 생약 설명은 작용만 적힌 것이 많아 뺀다
     ok("약학정보원에서 채운 약리기전은 대부분 화살표가 있음", sum("→" in x["moa"] for x in kpic) > .9 * len(kpic))

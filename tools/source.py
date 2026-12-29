@@ -131,6 +131,11 @@ def note():
     return data, cards
 
 
+def save(data):
+    """한 줄에 분류 하나. 고친 줄만 달라진다"""
+    (ROOT / "drugs.json").open("w", encoding="utf-8", newline="\n").write("[\n" + ",\n".join(json.dumps(c, ensure_ascii=False, separators=(",", ":")) for c in data) + "\n]\n")
+
+
 code = lambda x: x["src"].rstrip("/").split("/")[-1]
 saved = lambda x: OUT / "drug" / (code(x) + ".txt")
 
@@ -327,7 +332,7 @@ def origin(names):
     print(f"목록 {len(spot)}곳: {count(['책의 쪽이 있음' if 'p' in x else '허가사항에 든 성분이라 더함' if 'by' in x else '책에서 왔지만 쪽을 적어 두지 않음' for *_, x in spot])}")
     print(f"상품과 한약 {len(cards) - len(ing)}개의 내용: {count(['허가사항' if x.get('src') else '미확인' for kind, *_, x in cards.values() if kind != 'ing'])}")
     print(f"성분 {len(ing)}개의 계열: {count(['상품의 KPIC 약효분류' if x.get('co') else '미확인' for x in ing])}\n성분 {len(ing)}개의 약리기전: {count([moa(x) for x in ing])}\n성분의 복약지도 {sum(len(x['say']) for x in ing)}줄: 모두 그 성분 하나만 든 상품의 허가사항")
-    print("\n책의 쪽을 적어 두지 않은 자리")
+    print("\n책의 쪽을 적어 두지 않은 자리" + ("" if any(k != "ing" and "p" not in x for *_, k, x in spot) else ": 없음"))
     for kind, name in ("prod", "상품"), ("herb", "한약"):
         for no, title in dict.fromkeys((s[0], s[1]) for s in spot):
             if left := [cards[x["id"]][3]["ko"] for n, _, k, x in spot if n == no and k == kind and "p" not in x]:
@@ -402,7 +407,7 @@ def done(names):
             for x in c[part]:
                 if x.get("ko") in names:
                     x["ok"], n = day, n + 1
-    (ROOT / "drugs.json").open("w", encoding="utf-8", newline="\n").write("[\n" + ",\n".join(json.dumps(c, ensure_ascii=False, separators=(",", ":")) for c in data) + "\n]\n")
+    save(data)
     print(f"{n}개에 {day}을 적음. 이름은 노트와 똑같이 적어야 한다" + ("" if n == len(names) else f" (못 찾은 것 {len(names) - n}개)"))
 
 
