@@ -5,6 +5,7 @@
     python3 tools/source.py --show 이름       카드와 원문(성분, 효능, 용법, 주의사항, 복약정보)을 함께 봄
     python3 tools/source.py --find [이름 …]   약학정보원에서 이름으로 찾아 제품명, 성분, 회사, 주소를 보여 줌 (크롬 필요). 이름이 없으면 출처를 못 찾은 것 모두
     python3 tools/source.py --ing            상품 원문에 걸린 성분 주소를 모아 성분정보를 내려받고, 약리기전이 없거나 책에서 채운 성분의 약효분류와 작용기전을 보여 줌
+    python3 tools/source.py --from [이름 …]   정보마다 어디에서 가져왔는지 보여 줌. 이름이 없으면 전체 개수와, 책의 쪽을 적어 두지 않은 자리 (인터넷 없이 됨)
     python3 tools/source.py --book [이름 …]   책에서 채운 약리기전과, 책의 몇 쪽에서 무슨 말을 찾으면 되는지 보여 줌 (인터넷 없이 됨)
     python3 tools/source.py --done 이름 …     문장마다 대조를 마친 약에 오늘 날짜(ok)를 적음
 
@@ -126,7 +127,7 @@ def parts(text):
 # ---------------------------------------------------------------- 노트
 def note():
     data = json.loads((ROOT / "drugs.json").read_text("utf-8"))
-    cards = {x["id"]: (kind, c["no"], c["title"], x) for c in data for kind in ("prod", "herb", "ing") for x in c[kind] if set(x) - {"id", "g"}}
+    cards = {x["id"]: (kind, c["no"], c["title"], x) for c in data for kind in ("prod", "herb", "ing") for x in c[kind] if set(x) - {"id", "g", "p", "by"}}
     return data, cards
 
 
@@ -245,6 +246,9 @@ def diff(names):
             p = cards[s[3]][3]
             if saved(p).exists() and (m := missing(f"{s[1]} {s[2]}", flat(saved(p).read_text("utf-8"))))[0]:
                 print(f"\n[성분] {x['en']} | {s[1]} {s[2]}  <- {', '.join(m[0])}   ({p['ko']})")
+        kpic = flat("\n".join(parts(saved(cards[i][3]).read_text("utf-8")).get("KPIC 약효분류", "") for i in x.get("co", []) if saved(cards[i][3]).exists()))
+        if kpic and (m := missing(x["cls"], kpic))[0]:
+            print(f"\n[성분] {x['en']} | 계열 {x['cls']}  <- {', '.join(m[0])}   ({', '.join(cards[i][3]['ko'] for i in x['co'])}의 KPIC 약효분류)")
     print(f"\n견준 카드 {got}, 원문에 없는 말이 있는 카드 {bad}" + (f", 내려받은 원문이 없는 카드 {lost} (--get 먼저)" if lost else ""))
 
 
@@ -295,6 +299,39 @@ def find(names):
         rows = g.evaluate("""()=>[...document.querySelectorAll('main a[href^="/drug/"]')].map(a=>{let r=a;for(let i=0;i<6&&!/일반|전문/.test(r.innerText);i++)r=r.parentElement;return [a.getAttribute('href'),r.innerText.replace(/이미지 없음/g,'').trim().replace(/\\s*\\n\\s*/g,' | ')]})""")
         rows = list(dict(reversed(rows)).items())[::-1]  # 한 제품에 주소가 여러 번 걸려 있음
         print(f"\n[{n}] {max(total, len(rows))}개" + (f" 가운데 {len(rows)}개" if total > len(rows) else "") + "".join(f"\n  {SITE}{h}  {t[:200]}" for h, t in rows), flush=True)
+
+
+def origin(names):
+    """목록, 계열, 약리기전, 복약지도, 나머지 내용의 출처. 칸의 뜻은 AGENTS.md의 '출처를 찾는 법'에 있다"""
+    data, cards = note()
+    spot = [(c["no"], c["title"], kind, x) for c in data for kind in ("prod", "herb", "ing") for x in c[kind]]
+    page = lambda i: f"{cards[i][3]['ko']} {cards[i][3]['src']}" if isinstance(i, str) else " ".join(i)  # 노트에 없는 상품은 [이름, 주소]
+    listed = lambda x: "책 " + ", ".join(map(str, x["p"])) + "쪽" if "p" in x else "허가사항에 든 성분: " + page(x["by"]) if "by" in x else "책 (쪽을 적어 두지 않음)"
+    # 약리기전의 근거는 넷 가운데 하나
+    moa = lambda x: "미확인" if not x.get("moa") else "책" if "mb" in x else "상품의 복약정보" if "mo" in x else "상품의 KPIC 약효분류" if "mk" in x else "성분정보의 작용기전"
+    if names:
+        got = [(i, c) for i, c in cards.items() if any(n.lower() in " ".join([c[3].get("en", ""), c[3]["ko"], c[3].get("alt", "")]).lower() for n in names)]
+        for i, (kind, *_, x) in got or sys.exit("노트에 그런 이름이 없음"):
+            print(f"\n[{dict(prod='상품', herb='한약', ing='성분')[kind]}] {x.get('en') or x['ko']}")
+            rows = [("목록", f"{no} {title}: {listed(y)}") for no, title, _, y in spot if y["id"] == i]
+            if kind != "ing":
+                rows.append(("내용", f"{x['mf']} {x['src']}" if x.get("src") else "미확인"))
+            else:
+                rows += [("계열", "상품의 KPIC 약효분류: " + page(m)) for m in x.get("co", [])] or [("계열", "미확인")]
+                rows += [("약리기전", f"{moa(x)}: {page(m)}") for m in x.get("mo", x.get("mk", []))] or [("약리기전", moa(x) + (": " + look(x) if "mb" in x else " " + x["src"] if x.get("moa") else ""))]
+                rows += [("복약지도", "허가사항: " + page(m)) for m in dict.fromkeys(s[3] for s in x["say"])]
+            print("\n".join(f"  {a}  {b}" for a, b in rows))
+        return
+    count = lambda a: ", ".join(f"{k} {a.count(k)}" for k in dict.fromkeys(a))
+    ing = [x for kind, *_, x in cards.values() if kind == "ing"]
+    print(f"목록 {len(spot)}곳: {count(['책의 쪽이 있음' if 'p' in x else '허가사항에 든 성분이라 더함' if 'by' in x else '책에서 왔지만 쪽을 적어 두지 않음' for *_, x in spot])}")
+    print(f"상품과 한약 {len(cards) - len(ing)}개의 내용: {count(['허가사항' if x.get('src') else '미확인' for kind, *_, x in cards.values() if kind != 'ing'])}")
+    print(f"성분 {len(ing)}개의 계열: {count(['상품의 KPIC 약효분류' if x.get('co') else '미확인' for x in ing])}\n성분 {len(ing)}개의 약리기전: {count([moa(x) for x in ing])}\n성분의 복약지도 {sum(len(x['say']) for x in ing)}줄: 모두 그 성분 하나만 든 상품의 허가사항")
+    print("\n책의 쪽을 적어 두지 않은 자리")
+    for kind, name in ("prod", "상품"), ("herb", "한약"):
+        for no, title in dict.fromkeys((s[0], s[1]) for s in spot):
+            if left := [cards[x["id"]][3]["ko"] for n, _, k, x in spot if n == no and k == kind and "p" not in x]:
+                print(f"  {name} {no} {title}: {', '.join(left)}")
 
 
 look = lambda x: ", ".join(f"{p}쪽 '{w}'" for p, w in x["mb"])  # 책에서 볼 곳
@@ -370,7 +407,7 @@ def done(names):
 
 
 if __name__ == "__main__":
-    todo = {"--get": lambda a: get(), "--diff": diff, "--show": show, "--find": find, "--ing": lambda a: ingredients(), "--book": book, "--done": done}
+    todo = {"--get": lambda a: get(), "--diff": diff, "--show": show, "--find": find, "--ing": lambda a: ingredients(), "--from": origin, "--book": book, "--done": done}
     if len(sys.argv) < 2 or sys.argv[1] not in todo:
         raise SystemExit(__doc__)
     todo[sys.argv[1]](sys.argv[2:])

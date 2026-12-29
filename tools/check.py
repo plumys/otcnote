@@ -65,7 +65,7 @@ def files():
     for c in data:
         for part in ("prod", "ing", "herb"):
             for x in c[part]:
-                if set(x) - {"id", "g"}:
+                if set(x) - {"id", "g", "p", "by"}:
                     twice += [x["id"]] if x["id"] in cards else []
                     cards[x["id"]] = (part, x)
                 else:
@@ -100,6 +100,19 @@ def files():
     # mb: 책에서 채운 약리기전의 근거. [[인쇄된 쪽, 책에서 찾을 말], ...]
     page = lambda m: isinstance(m, list) and len(m) == 2 and type(m[0]) is int and 0 < m[0] < 689 and isinstance(m[1], str) and m[1].strip()
     ok("책에서 채운 약리기전(mb)은 쪽과 찾을 말이 있고 다른 근거(mo)와 섞이지 않음", not (hit := [x["en"] for x in ing if "mb" in x and not (x.get("moa") and "mo" not in x and isinstance(x["mb"], list) and x["mb"] and all(map(page, x["mb"])))]), hit[:5])
+    # co: 계열이 적힌 상품, mk: 약리기전을 그 이름에서 채운 상품. KPIC 약효분류는 상품 원문에만 나온다
+    has = lambda m, i: cards.get(m, " ")[0] == "prod" and cards[m][1].get("src") and i in [a for a, *_ in cards[m][1]["ing"]]
+    ok("계열에는 그 약효분류가 적힌 상품(co)이 있고, 그 성분이 든 상품임", not (hit := [x["en"] for x in ing if bool(x.get("cls")) != bool(x.get("co")) or not all(has(m, x["id"]) for m in x.get("co", []))]), hit[:5])
+    ok("약효분류 이름으로 채운 약리기전(mk)은 계열의 근거(co)와 같은 상품이고 다른 근거(mo, mb)와 섞이지 않음", not (hit := [x["en"] for x in ing if "mk" in x and not (x.get("moa") and x["mk"] and set(x["mk"]) <= set(x.get("co", [])) and not {"mo", "mb"} & set(x))]), hit[:5])
+    # 목록의 출처. p: 책에 인쇄된 쪽, by: 책의 쪽이 없는 성분이 여기 있는 까닭이 된 상품
+    spot = [(c["no"], part, x, {y["id"] for y in c["prod"]}) for c in data for part in ("prod", "ing", "herb") for x in c[part]]
+    right = lambda p: isinstance(p, list) and p and all(type(q) is int and 0 < q < 689 for q in p) and p == sorted(set(p))
+    ok("목록의 쪽(p)은 쪽 번호를 작은 것부터 적음", not (hit := [(n, x["id"]) for n, _, x, _ in spot if "p" in x and not right(x["p"])]), hit[:5])
+    span = [(min(v), max(v)) for v in ([q for m, _, x, _ in spot if m == c["no"] and right(x.get("p")) for q in x["p"]] for c in data) if v]
+    ok("분류의 차례와 쪽의 차례가 같음 (다른 분류의 쪽을 잘못 적지 않았는지)", all(a[1] < b[0] for a, b in zip(span, span[1:])), [(a, b) for a, b in zip(span, span[1:]) if a[1] >= b[0]][:3])
+    ok("성분은 자리마다 쪽(p)이나 그 성분이 든 같은 분류의 상품(by) 가운데 하나가 있음", not (hit := [(n, x["id"]) for n, part, x, here in spot if part == "ing" and ("p" in x) == ("by" in x) or "by" in x and not (part == "ing" and x["by"] in here and has(x["by"], x["id"]))]), hit[:5])
+    bare = {part: sum(1 for _, t, x, _ in spot if t == part and "p" not in x) for part in ("prod", "herb")}
+    ok("쪽을 적어 두지 않은 상품과 한약의 개수가 안내서와 같음", f"상품 {bare['prod']}곳, 한약 {bare['herb']}곳" in guide, bare)
     ok("약리기전은 화살표(→)로 짧게 (80자 안, 마침표로 끝내지 않음)", not (hit := [(x["en"], len(x["moa"])) for x in ing if x.get("moa") and (len(x["moa"]) > 80 or re.search(r"->|=>|→(?! )|(?<! )→|\.$|prostaglandin", x["moa"]))]), hit[:5])
     kpic = [x for x in ing if "moa" in x and "mb" not in x]  # 책의 생약 설명은 작용만 적힌 것이 많아 뺀다
     ok("약학정보원에서 채운 약리기전은 대부분 화살표가 있음", sum("→" in x["moa"] for x in kpic) > .9 * len(kpic))
