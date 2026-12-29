@@ -309,6 +309,7 @@ def find(names):
 def origin(names):
     """목록, 계열, 약리기전, 복약지도, 나머지 내용의 출처. 칸의 뜻은 AGENTS.md의 '출처를 찾는 법'에 있다"""
     data, cards = note()
+    extra = json.loads((ROOT / "offlabel.json").read_text("utf-8"))
     spot = [(c["no"], c["title"], kind, x) for c in data for kind in ("prod", "herb", "ing") for x in c[kind]]
     page = lambda i: f"{cards[i][3]['ko']} {cards[i][3]['src']}" if isinstance(i, str) else " ".join(i)  # 노트에 없는 상품은 [이름, 주소]
     listed = lambda x: "책 " + ", ".join(map(str, x["p"])) + "쪽" if "p" in x else "허가사항에 든 성분: " + page(x["by"]) if "by" in x else "책 (쪽을 적어 두지 않음)"
@@ -325,6 +326,7 @@ def origin(names):
                 rows += [("계열", "상품의 KPIC 약효분류: " + page(m)) for m in x.get("co", [])] or [("계열", "미확인")]
                 rows += [("약리기전", f"{moa(x)}: {page(m)}") for m in x.get("mo", x.get("mk", []))] or [("약리기전", moa(x) + (": " + look(x) if "mb" in x else " " + x["src"] if x.get("moa") else ""))]
                 rows += [("복약지도", "허가사항: " + page(m)) for m in dict.fromkeys(s[3] for s in x["say"])]
+            rows += [("오프라벨", f"{o['use']}: {n} {u}  ({o['ok']} 확인)") for o in extra if o["id"] == i for n, u in o["src"]]
             print("\n".join(f"  {a}  {b}" for a, b in rows))
         return
     count = lambda a: ", ".join(f"{k} {a.count(k)}" for k in dict.fromkeys(a))
@@ -332,6 +334,7 @@ def origin(names):
     print(f"목록 {len(spot)}곳: {count(['책의 쪽이 있음' if 'p' in x else '허가사항에 든 성분이라 더함' if 'by' in x else '책에서 왔지만 쪽을 적어 두지 않음' for *_, x in spot])}")
     print(f"상품과 한약 {len(cards) - len(ing)}개의 내용: {count(['허가사항' if x.get('src') else '미확인' for kind, *_, x in cards.values() if kind != 'ing'])}")
     print(f"성분 {len(ing)}개의 계열: {count(['상품의 KPIC 약효분류' if x.get('co') else '미확인' for x in ing])}\n성분 {len(ing)}개의 약리기전: {count([moa(x) for x in ing])}\n성분의 복약지도 {sum(len(x['say']) for x in ing)}줄: 모두 그 성분 하나만 든 상품의 허가사항")
+    print(f"오프라벨(허가사항 외) {len(extra)}개: 카드 {len({o['id'] for o in extra})}개. 내용과 근거는 offlabel.json")
     print("\n책의 쪽을 적어 두지 않은 자리" + ("" if any(k != "ing" and "p" not in x for *_, k, x in spot) else ": 없음"))
     for kind, name in ("prod", "상품"), ("herb", "한약"):
         for no, title in dict.fromkeys((s[0], s[1]) for s in spot):

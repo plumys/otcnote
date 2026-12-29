@@ -138,6 +138,18 @@ def files():
     ok("안내서에 적힌 계열과 약리기전의 미확인 개수가 맞음", f"계열 {lack['cls']}개, 약리기전 {lack['moa']}개" in guide, lack)
     none, mb = [x["en"] for x in ing if not x.get("moa")], sum("mb" in x for x in ing)
     ok("약리기전이 미확인인 성분의 이름과 책에서 채운 개수가 안내서와 같음", all(n in guide for n in none) and f"모두 {len(none)}개" in guide and f"약리기전 {mb}개는" in guide, (len(none), mb, [n for n in none if n not in guide][:5]))
+    print("[오프라벨: 허가사항이 아닌 내용은 offlabel.json에만]")  # 안내서의 '오프라벨'
+    raw = (ROOT / "offlabel.json").read_text("utf-8")
+    more = json.loads(raw)
+    title = lambda i: cards[i][1].get("en") or cards[i][1]["ko"]
+    ok("한 줄에 하나씩 적음", raw == "[\n" + ",\n".join(json.dumps(o, ensure_ascii=False, separators=(",", ":")) for o in more) + "\n]\n")
+    ok("약 정보에 있는 약이고 이름(name)이 카드와 같음", not (hit := [(o.get("id"), o.get("name")) for o in more if o.get("id") not in cards or o.get("name") != title(o["id"])]), hit[:5])
+    link = lambda s: isinstance(s, list) and len(s) == 2 and str(s[0]).strip() and re.match(r"https?://[^/\s]+\S*$", str(s[1]))
+    ok("용도(use), 근거의 이름과 주소(src), 확인한 날(ok)이 모두 있고 모르는 칸이 없음", not (hit := [o.get("name") for o in more if set(o) - {"id", "name", "use", "how", "note", "src", "ok"} or not str(o.get("use", "")).strip()
+        or not (isinstance(o.get("src"), list) and o["src"] and all(map(link, o["src"]))) or not re.fullmatch(r"20\d\d-\d\d-\d\d", str(o.get("ok")))]), hit[:5])
+    ok("물결표(~)와 '~세요' 말투가 없음", not (hit := [o.get("name") for o in more if re.search("~|세요", " ".join(str(o.get(k, "")) for k in ("use", "how", "note")))]), hit[:5])
+    ok("허가사항 쪽(drugs.json)에는 오프라벨이라는 말이 없음", not (hit := [i for i, t in text.items() if re.search(r"(?i)오프\s?라벨|off[\s-]?label", t)]), hit[:5])
+    print(f"        오프라벨 {len(more)}개, 카드 {len({o['id'] for o in more})}개")
     return data, cards
 
 
@@ -351,6 +363,43 @@ def moving(b, url, cards):
     ok("'동작 줄이기'에서는 움직임 없이 바로 바뀜", a == [True, 0] and z == [0, 0], (a, z))
 
 
+def offlabel(b, url, cards):
+    """내용이 아직 없어도 시험할 수 있게 시험용 내용을 끼워 넣어 본다"""
+    print("[오프라벨]")
+    pick = {k: next(i for i, (p, x) in cards.items() if p == k and x.get("src")) for k in ("prod", "ing", "herb")}
+    test = [{"id": i, "name": "", "use": "시험용도가나다", "how": "시험", "note": "", "src": [["시험", "https://example.com/"]], "ok": "2026-01-01"} for i in pick.values()]
+
+    def page(rows, w=390, at=""):
+        x = b.new_context(viewport={"width": w, "height": 844}, has_touch=w < 900, service_workers="block")
+        x.route("**/offlabel.json*", lambda r: r.fulfill(json=rows))
+        return view(x, url + at, w)
+
+    ok("내용이 하나도 없으면 단추도 없음", page([]).evaluate("document.getElementById('off').hidden"))
+    seen = "()=>[...document.querySelectorAll('.ofb')].filter(e=>e.getBoundingClientRect().height>0).length"
+    bad = []
+    for k, i in pick.items():
+        g = page(test, at="#" + i)
+        a = g.evaluate(seen); click(g, "document.getElementById('off')"); g.wait_for_timeout(300)
+        z = g.evaluate(seen), g.evaluate("i=>(e=>e.className==='ofb'&&!!e.querySelector('.ofl')&&!!e.querySelector('.src a'))(document.getElementById(i).children[1].lastElementChild)", i)
+        click(g, "document.getElementById('off')"); g.wait_for_timeout(300)
+        if (a, z, g.evaluate(seen)) != (0, (1, True), 0):
+            bad.append((k, a, z))
+    ok("처음에는 안 보이고, 누르면 카드 맨 끝에 표시와 근거까지 나오고, 다시 누르면 사라짐 (상품, 성분, 한약)", not bad, bad)
+    g = page(test, 1180)
+    g.fill("#q", "시험용도가나다"); g.wait_for_timeout(400); a = g.inner_text("#cnt")
+    click(g, "document.getElementById('off')"); g.wait_for_timeout(400)
+    ok("켰을 때만 오프라벨 내용이 검색됨", (a, g.inner_text("#cnt")) == ("검색 결과 0개", "검색 결과 3개"), (a, g.inner_text("#cnt")))
+    bad = []
+    for w in (320, 390, 820, 1180):
+        g = page(test, w)
+        r = g.evaluate("(()=>{const o=document.getElementById('off').getBoundingClientRect(),h=document.querySelector('h1').getBoundingClientRect();return [" + SPILL + ",o.left-h.right,innerWidth-o.right]})()")
+        g.click("#mag"); g.wait_for_timeout(500)
+        cover = g.evaluate("(o=>getComputedStyle(o).visibility==='visible'&&o.getBoundingClientRect().left<document.querySelector('.pill').getBoundingClientRect().right)(document.getElementById('off'))")
+        if r[0] > 0 or r[1] < 0 or r[2] < 0 or cover:
+            bad.append((w, r, cover))
+    ok("단추가 제목이나 늘어난 검색창과 겹치지 않음", not bad, bad)
+
+
 def offline(b, cards):
     print("[휴대폰 저장과 업데이트]")
     keep = [f for f in ROOT.iterdir() if f.is_file() and not f.name.startswith(".")]
@@ -516,6 +565,7 @@ def main():
                 search(b, url, cards)
                 folding(b, url)
                 moving(b, url, cards)
+                offlabel(b, url, cards)
                 offline(b, cards)
                 if has("--all"):
                     doses(b, url)

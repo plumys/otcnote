@@ -39,7 +39,7 @@ def letters():
     """굵기마다 필요한 글자"""
     data = json.loads((ROOT / "drugs.json").read_text("utf-8"))
     page = re.sub(r"<style>.*?</style>|/\*.*?\*/|<!--.*?-->", "", (ROOT / "index.html").read_text("utf-8"), flags=re.S)
-    use = set(json.dumps(data, ensure_ascii=False)) | set(page) | {chr(i) for i in range(32, 127)} | set(SIGNS)
+    use = set(json.dumps(data, ensure_ascii=False)) | set((ROOT / "offlabel.json").read_text("utf-8")) | set(page) | {chr(i) for i in range(32, 127)} | set(SIGNS)
     names = [c["title"] for c in data] + [x.get(k) or "" for c in data for part in ("prod", "ing", "herb") for x in c[part] for k in ("ko", "alt")]
     return {400: use | typing(names), 500: use, 700: use, 900: set("OTC note")}
 

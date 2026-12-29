@@ -34,11 +34,11 @@ def view(files):
             f = Path(t, n); f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(b)
         artifact.ROOT = Path(t, "otcnote")
         artifact.build(Path(t, "out"))
-        page, css, data = (Path(t, "out", n).read_bytes().decode() for n in ("index.html", "font.css", "data/drugs.json"))
-    data = json.dumps(json.loads(data), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        page, css, data, more = (Path(t, "out", n).read_bytes().decode() for n in ("index.html", "font.css", "data/drugs.json", "data/offlabel.json"))
+    data, more = (json.dumps(json.loads(t), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") for t in (data, more))
     link = '<link rel="stylesheet" href="font.css">'
     assert link in page and "fetch(" in page, "index.html의 모양이 바뀌어 만들 수 없음. 이 함수를 함께 고칠 것"
-    return page.replace(link, f"<style>{css}</style>\n<script>const SAVED={data};window.fetch=async()=>({{ok:true,json:async()=>SAVED}})</script>").encode()
+    return page.replace(link, f"<style>{css}</style>\n<script>const SAVED={data},MORE={more};window.fetch=async u=>({{ok:true,json:async()=>/offlabel/.test(u)?MORE:SAVED}})</script>").encode()
 
 
 README = """OTC note 백업

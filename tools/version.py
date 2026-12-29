@@ -17,10 +17,10 @@ def plan():
     """값을 맞춘 index.html과 sw.js의 내용"""
     page, sw = ((ROOT / n).read_bytes().decode() for n in ("index.html", "sw.js"))
     fonts, icons = sorted(ROOT.glob("note-*.woff2")), sorted(ROOT.glob("icon-*"))
-    for f in [ROOT / "drugs.json", *fonts, *icons]:
+    for f in [ROOT / "drugs.json", ROOT / "offlabel.json", *fonts, *icons]:
         old, new = re.escape(f.name) + r"\?v=[0-9a-f]{8}", f"{f.name}?v={short(f.read_bytes())}"
         page, sw = re.sub(old, new, page), re.sub(old, new, sw)
-    rest = [ROOT / "drugs.json", ROOT / "manifest.webmanifest", *fonts, *icons]
+    rest = [ROOT / "drugs.json", ROOT / "offlabel.json", ROOT / "manifest.webmanifest", *fonts, *icons]
     v = short(page.encode() + b"".join(f.read_bytes() for f in rest))
     return page, re.sub(r'const V="note-[0-9a-f]{8}"', f'const V="note-{v}"', sw), v
 
