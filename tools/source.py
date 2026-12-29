@@ -104,7 +104,7 @@ def fetch(url, need):
     return lines(g.content())
 
 
-def save(url, path, need):
+def keep(url, path, need):
     if path.exists():
         return True
     got = fetch(url, need)
@@ -274,7 +274,7 @@ def get():
     _, cards = note()
     todo = [x for k, *_, x in cards.values() if k != "ing" and x.get("src")]
     for i, x in enumerate(todo):
-        save(SITE + "/drug/" + code(x), saved(x), "사용상의 주의사항")
+        keep(SITE + "/drug/" + code(x), saved(x), "사용상의 주의사항")
         if i % 50 == 49:
             print(f"  {i + 1}/{len(todo)}", flush=True)
     print("내려받은 원문", sum(saved(x).exists() for x in todo), "/", len(todo), "->", OUT)
@@ -378,7 +378,7 @@ def ingredients():
     key = lambda s: re.sub(r"[^a-z0-9가-힣]", "", s.lower())
     print(f"상품 원문에 나온 성분 {len(seen)}개")
     for i, c in enumerate(seen):
-        save(f"{SITE}/drug-info/ingredient/{c}", OUT / "ing" / (c + ".txt"), "작용기전")
+        keep(f"{SITE}/drug-info/ingredient/{c}", OUT / "ing" / (c + ".txt"), "작용기전")
     left = []
     for kind, no, _, x in cards.values():
         if kind != "ing" or x.get("moa") and not x.get("mb"):
