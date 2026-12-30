@@ -60,6 +60,8 @@ def files():
     touch = re.sub(r"@media\s*\(hover:hover\)\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}", "", css)
     ok("호버 색은 @media(hover:hover) 안에만", ":hover" not in touch)
     ok("브라우저가 화면 위치를 옮기지 못하게 막아 둠 (overflow-anchor:none)", "overflow-anchor:none" in css)
+    dark = {n: re.search(rf"--{n}:light-dark\(#\w+,#(\w{{6}})", css)[1] for n in ("bg", "glass", "line", "rule", "gray")}
+    ok("어두운 화면의 배경과 선은 푸른 기가 없는 회색이고, 휴대폰 위쪽 줄의 색도 배경과 같음", all(v[:2] == v[2:4] == v[4:] for v in dark.values()) and f'content="#{dark["bg"]}" media="(prefers-color-scheme:dark)"' in page, dark)
     ok("검색창에 안내 글(placeholder)이 없음", "placeholder" not in page)
 
     print("[약 정보]")
