@@ -1,6 +1,6 @@
 {
- "name": "OTC note",
- "short_name": "OTC note",
+ "name": "otcnote",
+ "short_name": "otcnote",
  "lang": "ko",
  "start_url": "./",
  "scope": "./",

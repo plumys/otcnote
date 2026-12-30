@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="OTC note">
+<meta name="apple-mobile-web-app-title" content="otcnote">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-tab.png" sizes="96x96" type="image/png">
@@ -74,12 +74,10 @@ h1{position:relative;top:-1px;width:max-content;letter-spacing:-.02em;font:700 3
 .open .ring{opacity:0;transition-delay:0s}.open .pill{opacity:1;transition-delay:0s}
 .cap{position:absolute;inset:0;border-radius:0 22px 22px 0;background:var(--bg);will-change:transform;transform:translateX(calc(44px - 100%));transition:transform var(--sm)}
 .open .cap{transform:none}
-/* 테두리: 왼쪽 반원은 가만히 있는 .hf에, 나머지는 .cap에. ::after는 굵은 선이고, 검색 중에 서서히 진해지며 굵어진다 */
+/* 테두리: 왼쪽 반원은 가만히 있는 .hf에, 나머지는 .cap에. 굵기는 닫혀 있을 때의 원(.ring)과 늘 같다 */
 .hf{position:absolute;z-index:1;left:0;top:0;width:24px;height:44px;overflow:hidden;overflow:clip}
-.hf::before,.hf::after,.cap::before,.cap::after{content:"";box-sizing:border-box;position:absolute;inset:0 -60px 0 0;border:2px solid var(--blue);border-radius:22px}
-.cap::before,.cap::after{inset:0 0 0 -60px}
-.hf::after,.cap::after{border-width:3px;opacity:0;transition:opacity .36s ease}
-:is(.typing,.pre) :is(.hf,.cap)::after{opacity:1}
+.hf::before,.cap::before{content:"";box-sizing:border-box;position:absolute;inset:0 -60px 0 0;border:2px solid var(--blue);border-radius:22px}
+.cap::before{inset:0 0 0 -60px}
 #mag{position:absolute;z-index:2;left:0;top:0;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--blue);display:grid;place-items:center;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 #mag:focus-visible{outline-offset:-6px}
 #mag svg,.jump svg{width:25px;height:25px}
@@ -523,7 +521,7 @@ function setTyping(v){
   E.forEach((e,i)=>{const d=a[i]-box(e).top;if(Math.abs(d)>.5)e.animate({transform:[`translateY(${d}px)`,"none"]},{duration:360,easing:"cubic-bezier(.32,.12,.35,1)"})});
 }
 let pre=false;  /* 돋보기에 손이 닿아 미리 늘어나는 중 */
-const sync=()=>{const o=typing||pre||!!q;hd.classList.toggle("open",o);hd.classList.toggle("pre",pre);mag.setAttribute("aria-expanded",o);mag.setAttribute("aria-label",o?"검색 닫기":"검색 열기")};
+const sync=()=>{const o=typing||pre||!!q;hd.classList.toggle("open",o);mag.setAttribute("aria-expanded",o);mag.setAttribute("aria-label",o?"검색 닫기":"검색 열기")};
 const openSearch=()=>inp.focus({preventScroll:true});
 function closeSearch(){
   closing=true;inp.blur();closing=false;
