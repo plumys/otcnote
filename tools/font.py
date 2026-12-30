@@ -1,4 +1,4 @@
-"""이 노트에 쓰는 글자만 담은 글꼴 네 개(note-400/500/700/900.woff2)를 만든다.
+"""이 노트에 쓰는 글자만 담은 글꼴 세 개(note-400/500/700.woff2)와 제목 글꼴(note-logo.woff2)을 만든다.
 
     python3 tools/font.py            지금 글꼴에 없는 글자가 있는지만 봄
     python3 tools/font.py --make     다시 만듦. 끝나면 tools/version.py 실행
@@ -6,14 +6,16 @@
 필요한 것: pip install fonttools brotli (brotli가 없으면 Node로 대신함)
 원본(Pretendard 1.3.9, SIL OFL 1.1)은 처음 한 번 GitHub에서 임시 폴더로 받는다.
 고친 글꼴에 원래 이름을 쓸 수 없는 조건이라 이름을 "OTC Note Sans"로 바꾼다.
+제목 "otcnote"는 Outfit Bold(SIL OFL 1.1)에서 그 글자만 남긴 것이고, 이름은 "OTC Note Logo"다.
 """
-import io, json, re, subprocess, sys, tempfile, types
+import io, json, re, subprocess, sys, tempfile, types, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME = "OTC Note Sans"
 sys.stdout.reconfigure(errors="replace")  # 윈도우 명령 창이 못 쓰는 글자는 ?로
-WEIGHTS = {400: "Regular", 500: "Medium", 700: "Bold", 900: "Black"}
+WEIGHTS = {400: "Regular", 500: "Medium", 700: "Bold"}
+LOGO, LOGO_FONT = "otcnote", "https://raw.githubusercontent.com/Outfitio/Outfit-Fonts/902773808eb372f70fb34e8946dd1ffe604efc79/fonts/ttf/Outfit-Bold.ttf"
 SIGNS = "ㄱㄲㄳㄴㄵㄶㄷㄸㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅃㅄㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ·…“”‘’–—✓✕×±≥≤½¼¾℃°㎎㎖"
 FIRST, LAST = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"
 HALF = {9: 8, 10: 8, 11: 8, 14: 13, 15: 13, 16: 13, 19: 18}  # ㅘ를 치는 도중에는 ㅗ가 보인다
@@ -41,7 +43,7 @@ def letters():
     page = re.sub(r"<style>.*?</style>|/\*.*?\*/|<!--.*?-->", "", (ROOT / "index.html").read_text("utf-8"), flags=re.S)
     use = set(json.dumps(data, ensure_ascii=False)) | set((ROOT / "offlabel.json").read_text("utf-8")) | set(page) | {chr(i) for i in range(32, 127)} | set(SIGNS)
     names = [c["title"] for c in data] + [x.get(k) or "" for c in data for part in ("prod", "ing", "herb") for x in c[part] for k in ("ko", "alt")]
-    return {400: use | typing(names), 500: use, 700: use, 900: set("OTC note")}
+    return {400: use | typing(names), 500: use, 700: use, "logo": set(LOGO)}
 
 
 def need_brotli():
@@ -78,14 +80,16 @@ def make():
         o.flavor, o.hinting, o.desubroutinize, o.notdef_outline, o.recalc_bounds = "woff2", False, False, True, False
         o.layout_features = ["kern", "mark", "mkmk", "ccmp", "calt", "liga", "locl", "case"]
         o.name_IDs, o.drop_tables = [0, 1, 2, 3, 4, 5, 6, 13, 14], o.drop_tables + ["DSIG"]
-        f = TTFont(folder / f"Pretendard-{WEIGHTS[w]}.ttf", recalcTimestamp=False)
+        logo = w == "logo"
+        f = TTFont(io.BytesIO(urllib.request.urlopen(LOGO_FONT).read()) if logo else folder / f"Pretendard-{WEIGHTS[w]}.ttf", recalcTimestamp=False)
         s = subset.Subsetter(o)
         s.populate(unicodes=[ord(c) for c in chars])
         s.subset(f)
-        ps = f"{NAME.replace(' ', '')}-{w}"
+        name = "OTC Note Logo" if logo else NAME
+        ps = f"{name.replace(' ', '')}-{w}"
         for n in f["name"].names:
             if n.nameID in (1, 3, 4, 6):
-                n.string = {1: NAME, 3: f"{NAME} {w}", 4: f"{NAME} {w}", 6: ps}[n.nameID]
+                n.string = {1: name, 3: f"{name} {w}", 4: f"{name} {w}", 6: ps}[n.nameID]
         b = io.BytesIO()
         f.flavor = "woff2"
         f.save(b)

@@ -20,7 +20,7 @@ def build(out):
     page = (ROOT / "index.html").read_text("utf-8")
     fonts = re.search(r"<style>\n(/\* OTC Note Sans.*?)</style>", page, re.S)
     data = lambda m: "url(data:font/woff2;base64," + base64.b64encode((ROOT / m[1]).read_bytes()).decode() + ")"
-    css = re.sub(r"url\((note-\d+\.woff2)\?v=\w+\)", data, fonts[1])
+    css = re.sub(r"url\((note-\w+\.woff2)\?v=\w+\)", data, fonts[1])
     page = page.replace(fonts[0], '<link rel="stylesheet" href="font.css">')
     page = cut(r",viewport-fit=cover", "", page, 1)
     page = re.sub(r'<(?:meta name="(?:robots|theme-color|mobile-web|apple-mobile)|link rel="(?:manifest|apple-touch-icon|icon|preload)")[^>]*>\n', "", page)

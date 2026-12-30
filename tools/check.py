@@ -36,7 +36,7 @@ def files():
     ok("저장 목록의 파일이 모두 있음", all((ROOT / f).exists() for f in saved), [f for f in saved if not (ROOT / f).exists()])
     guide = (ROOT / "AGENTS.md").read_text("utf-8")
     here = [f.name for d in (ROOT, ROOT / "tools") for f in d.iterdir() if f.is_file() and not f.name.startswith(".")]
-    named = guide.replace("icon-180/192/512.png", "icon-180.png icon-192.png icon-512.png").replace("note-400/500/700/900.woff2", "note-400.woff2 note-500.woff2 note-700.woff2 note-900.woff2")
+    named = guide.replace("icon-180/192/512.png", "icon-180.png icon-192.png icon-512.png").replace("note-400/500/700.woff2", "note-400.woff2 note-500.woff2 note-700.woff2")
     ok("안내서(AGENTS.md)에 모든 파일이 적혀 있음", all(n in named for n in here), [n for n in here if n not in named])
     ok("올리면 안 되는 파일 없음 (책 PDF 등)", not [n for n in here if n.lower().endswith((".pdf", ".zip", ".docx", ".hwp"))])
 
@@ -62,6 +62,8 @@ def files():
     ok("브라우저가 화면 위치를 옮기지 못하게 막아 둠 (overflow-anchor:none)", "overflow-anchor:none" in css)
     dark = {n: re.search(rf"--{n}:light-dark\(#\w+,#(\w{{6}})", css)[1] for n in ("bg", "glass", "line", "rule", "gray")}
     ok("어두운 화면의 배경과 선은 푸른 기가 없는 회색이고, 휴대폰 위쪽 줄의 색도 배경과 같음", all(v[:2] == v[2:4] == v[4:] for v in dark.values()) and f'content="#{dark["bg"]}" media="(prefers-color-scheme:dark)"' in page, dark)
+    import font
+    ok("제목과 탭 이름이 같고, 제목 글꼴에 그 글자가 들어 있음", f"<h1>{font.LOGO}</h1>" in page and f"<title>{font.LOGO}</title>" in page)
     ok("검색창에 안내 글(placeholder)이 없음", "placeholder" not in page)
 
     print("[약 정보]")
@@ -218,7 +220,7 @@ def first_screen(b, url, cards):
     g = view(x, url)
     ok("약 개수", g.inner_text("#cnt") == f"전체 {len(cards)}개", g.inner_text("#cnt"))
     ok("모두 접힌 채 시작", g.evaluate("!document.querySelector('#out details')&&" + GROUPS + ".every(b=>b.getAttribute('aria-expanded')==='false')"))
-    ok("글꼴 네 굵기가 모두 나옴", g.evaluate("[400,500,700,900].every(w=>[...document.fonts].some(f=>f.weight==w&&f.status==='loaded'))"))
+    ok("글꼴 세 굵기와 제목 글꼴이 모두 나옴", g.evaluate("['400 Sans','500 Sans','700 Sans','700 Logo'].every(w=>[...document.fonts].some(f=>f.weight==w.slice(0,3)&&f.family.includes(w.slice(4))&&f.status==='loaded'))"))
     ok("바깥 사이트에서 받는 것이 없음", not outside, outside[:3])
 
 
