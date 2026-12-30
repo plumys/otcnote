@@ -62,9 +62,10 @@ def files():
     ok("브라우저가 화면 위치를 옮기지 못하게 막아 둠 (overflow-anchor:none)", "overflow-anchor:none" in css)
     dark = {n: re.search(rf"--{n}:light-dark\(#\w+,#(\w{{6}})", css)[1] for n in ("bg", "glass", "line", "rule", "gray")}
     ok("어두운 화면의 배경과 선은 푸른 기가 없는 회색이고, 휴대폰 위쪽 줄의 색도 배경과 같음", all(v[:2] == v[2:4] == v[4:] for v in dark.values()) and f'content="#{dark["bg"]}" media="(prefers-color-scheme:dark)"' in page, dark)
-    import font
+    import backup, font
     app = json.loads((ROOT / "manifest.webmanifest").read_text("utf-8"))
     ok("제목, 탭 이름, 앱 이름이 같고, 제목 글꼴에 그 글자가 들어 있음", all(s in page for s in (f"<h1>{font.LOGO}</h1>", f"<title>{font.LOGO}</title>", f'app-title" content="{font.LOGO}"')) and app["name"] == app["short_name"] == font.LOGO)
+    ok("GitHub 첫 화면, 안내서, 백업의 이름도 제목과 같음", all(t.startswith(font.LOGO + " ") for t in (backup.VIEW, backup.README)) and all((ROOT / f).read_text("utf-8").split("\n")[0].startswith(f"# {font.LOGO}") for f in ("README.md", "AGENTS.md")))
     ok("검색창에 안내 글(placeholder)이 없음", "placeholder" not in page)
 
     print("[약 정보]")

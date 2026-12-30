@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sha = lambda b: hashlib.sha256(b).hexdigest()
-BUNDLE, SUMS, VIEW = "otcnote-history.bundle", "SHA256SUMS.txt", "OTC note 바로 보기.html"
+BUNDLE, SUMS, VIEW = "otcnote-history.bundle", "SHA256SUMS.txt", "otcnote 바로 보기.html"
 
 
 def git(*a, text=True):
@@ -41,7 +41,7 @@ def view(files):
     return page.replace(link, f"<style>{css}</style>\n<script>const SAVED={data},MORE={more};window.fetch=async u=>({{ok:true,json:async()=>/offlabel/.test(u)?MORE:SAVED}})</script>").encode()
 
 
-README = """OTC note 백업
+README = """otcnote 백업
 
 만든 날: {day}
 담긴 내용: GitHub 저장소 plumys/otcnote 의 {commit} ("{title}")
@@ -49,7 +49,7 @@ README = """OTC note 백업
 
 ■ 들어 있는 것
 
-- OTC note 바로 보기.html: 컴퓨터에서 더블클릭하면 인터넷 없이도 열리는 노트입니다. 아이폰과 아이패드에서는 지금처럼 홈 화면의 앱으로 보시면 됩니다.
+- otcnote 바로 보기.html: 컴퓨터에서 더블클릭하면 인터넷 없이도 열리는 노트입니다. 아이폰과 아이패드에서는 지금처럼 홈 화면의 앱으로 보시면 됩니다.
 - otcnote 폴더: 사이트 파일, 약 정보, 글꼴, 아이콘, 안내서(AGENTS.md), 도구. GitHub에 있는 것과 같습니다.
 - otcnote-history.bundle: 지금까지의 변경 기록 전부입니다. 직접 여실 일은 없고, GitHub까지 없어졌을 때 기록째 되살리는 용도입니다.
 - SHA256SUMS.txt: 파일마다의 지문입니다.
@@ -84,7 +84,7 @@ README = """OTC note 백업
 ■ 참고
 
 otcnote 폴더의 index.html은 더블클릭하면 약 정보가 나오지 않습니다. 고장이 아니라, 브라우저가 내 컴퓨터의
-다른 파일을 읽지 못하게 막기 때문입니다. 컴퓨터에서 보실 때는 "OTC note 바로 보기.html"을 여세요.
+다른 파일을 읽지 못하게 막기 때문입니다. 컴퓨터에서 보실 때는 "otcnote 바로 보기.html"을 여세요.
 """
 
 
