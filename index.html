@@ -64,20 +64,17 @@ header>div{background:var(--bg);overflow-x:clip}  /* 보기 줄이 옆으로 비
 /* top: 글자 전체의 무게중심이 돋보기 원의 가운데와 맞게 올린 만큼 */
 h1{position:relative;top:-1px;width:max-content;letter-spacing:-.02em;font:700 36px/44px "OTC Note Logo","OTC Note Sans",sans-serif;margin:0 0 0 56px;color:var(--blue);white-space:nowrap;transition:opacity .22s ease .05s,transform var(--sm)}
 .open h1{opacity:0;transform:translateX(32px);transition:opacity .14s ease,transform var(--sm)}
-/* 검색창. 돋보기와 입력칸은 처음부터 제자리에 가만히 있고, 뒤에 있는 흰 판(.cap) 하나만 왼쪽에서 밀려 나온다.
+/* 검색창. 원과 돋보기와 입력칸은 처음부터 제자리에 가만히 있고, 원에서 흰 판(.cap) 하나만 오른쪽으로 밀려 나온다.
    한꺼번에 움직이는 것이 적을수록 휴대폰에서 끊기지 않는다 */
 .box{position:absolute;z-index:1;left:0;right:0;top:12px;max-width:560px;height:44px;pointer-events:none}
-/* 닫혀 있을 때의 원. 테두리를 이어 붙이지 않고 그림 하나로 그려서 어떤 화면 배율에서도 매끈하다 */
-.ring{position:absolute;left:0;top:0;width:44px;height:44px;fill:var(--bg);stroke:var(--blue);stroke-width:2;transition:opacity 0s .36s}
-.pill{position:absolute;inset:0;border-radius:22px;overflow:hidden;overflow:clip;opacity:0;transition:opacity 0s .36s}
-/* 늘어나는 순간 원과 판을 맞바꾸고, 다 줄어든 뒤에 되돌린다. 모양이 같아서 바뀌는 것이 보이지 않는다 */
-.open .ring{opacity:0;transition-delay:0s}.open .pill{opacity:1;transition-delay:0s}
-.cap{position:absolute;inset:0;border-radius:0 22px 22px 0;background:var(--bg);will-change:transform;transform:translateX(calc(44px - 100%));transition:transform var(--sm)}
-.open .cap{transform:none}
-/* 테두리: 왼쪽 반원은 가만히 있는 .hf에, 나머지는 .cap에. 굵기는 닫혀 있을 때의 원(.ring)과 늘 같다 */
-.hf{position:absolute;z-index:1;left:0;top:0;width:24px;height:44px;overflow:hidden;overflow:clip}
-.hf::before,.cap::before{content:"";box-sizing:border-box;position:absolute;inset:0 -60px 0 0;border:2px solid var(--blue);border-radius:22px}
-.cap::before{inset:0 0 0 -60px}
+/* 원(.ring)은 열려 있을 때도 그대로 남아 검색창의 왼쪽 끝이 되고, 판은 원의 오른쪽 반을 덮으며 나온다(.pill이 원의 가운데에서 자른다).
+   닫힐 때 판의 끝이 원에 꼭 겹친 다음 옅게 사라진다. 다른 그림으로 바꿔 끼우는 순간이 없어야 깜빡이지 않는다.
+   둘 다 같은 굵기의 그림(SVG)으로 그려야 겹쳤을 때 어긋나지 않는다 */
+.ring,.cap{position:absolute;top:0;height:44px;fill:var(--bg);stroke:var(--blue);stroke-width:2}
+.ring{left:0;width:44px}
+.pill{position:absolute;inset:0 0 0 22px;overflow:hidden;overflow:clip}
+.cap{right:calc(100% - 22px);width:calc(100% + 44px);opacity:0;will-change:transform;transition:transform var(--sm),opacity .24s linear .36s}
+.open .cap{opacity:1;transform:translateX(calc(100% - 66px));transition:transform var(--sm),opacity 0s}
 #mag{position:absolute;z-index:2;left:0;top:0;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--blue);display:grid;place-items:center;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 #mag:focus-visible{outline-offset:-6px}
 #mag svg,.jump svg{width:25px;height:25px}
@@ -116,7 +113,7 @@ h1{position:relative;top:-1px;width:max-content;letter-spacing:-.02em;font:700 3
 </style>
 <header id="hd" class="intro">
   <div class="g1"><div class="w"><div class="r1">
-    <div class="box"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21"/></svg><div class="pill"><i class="cap"></i><i class="hf"></i></div>
+    <div class="box"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21"/></svg><div class="pill"><svg class="cap" aria-hidden="true"><rect y="1" width="100%" height="42" rx="21" transform="translate(-1)"/></svg></div>
       <button type="button" id="mag" aria-label="검색 열기" aria-expanded="false" aria-controls="q"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></button>
       <input id="q" type="search" aria-label="약 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     </div>
@@ -525,7 +522,8 @@ const sync=()=>{const o=typing||pre||!!q;hd.classList.toggle("open",o);mag.setAt
 const openSearch=()=>inp.focus({preventScroll:true});
 function closeSearch(){
   closing=true;inp.blur();closing=false;
-  if(q||inp.value){q=inp.value="";reset();draw();fade();if(scrollY){scrollTo(0,0);look()}}
+  /* 첫 화면만 바로 그리고, 아래쪽은 검색창이 다 줄어든 뒤에 이어 만든다. 움직이는 동안 다른 일이 끼어들면 끊겨 보인다 */
+  if(q||inp.value){q=inp.value="";reset();draw();pump(400);fade();if(scrollY){scrollTo(0,0);look()}}
   setTyping(false);sync();
 }
 inp.addEventListener("focus",()=>{hd.classList.remove("intro");pre=false;setTyping(true);sync()});

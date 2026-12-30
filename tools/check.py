@@ -9,7 +9,7 @@
 필요한 것: pip install playwright 와 크롬(깔려 있는 크롬이나 Edge를 찾아 쓴다. 없으면 playwright install chromium)
 실제 아이폰은 여기서 시험할 수 없다. 움직임의 느낌은 주인이 휴대폰에서 봐야 한다.
 """
-import functools, http.server, json, os, random, re, shutil, subprocess, sys, tempfile, threading
+import base64, functools, http.server, json, os, random, re, shutil, subprocess, sys, tempfile, threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -208,6 +208,9 @@ BROKEN = """async()=>{const D=await(await fetch('drugs.json')).json(),N={},bad=[
    for(const m of t.data.matchAll(/[^\\s·/()-]+/g)){const r=document.createRange();r.setStart(t,m.index);r.setEnd(t,m.index+m[0].length);
     if(new Set([...r.getClientRects()].map(q=>Math.round(q.top))).size>1)bad.push(p.ko+': '+m[0])}}
  box.remove();return bad}"""
+# 이어 찍은 그림들에서, 바로 앞 그림과 가장 크게 달라진 값(0-255)
+DIFF = """async L=>{const P=[];for(const s of L){const i=await createImageBitmap(await(await fetch('data:image/png;base64,'+s)).blob()),c=new OffscreenCanvas(i.width,i.height).getContext('2d');
+ c.drawImage(i,0,0);P.push(c.getImageData(0,0,i.width,i.height).data)}return P.slice(1).map((a,n)=>{let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-P[n][i]));return m})}"""
 SPILL = "document.documentElement.scrollWidth-innerWidth"
 click = lambda g, js: g.evaluate(f"()=>{{{js}.click()}}")
 GROUPS = "[...document.querySelectorAll('[data-g]')]"
@@ -297,6 +300,21 @@ def search(b, url, cards):
     ok(f"이름, 영어, 초성으로 찾기 {len(ask)}가지", not lost, lost[:4])
     g.fill("#q", "없는약이름"); g.wait_for_timeout(300)
     ok("없는 이름은 0개", "0개" in g.inner_text("#cnt"), g.inner_text("#cnt"))
+
+    # 닫히는 움직임을 멈춰 세워 한 장면씩 찍는다. 원의 왼쪽은 처음부터 끝까지, 원 전체는 판이 도착한 뒤로(0.36초부터) 갑자기 달라지는 장면이 없어야 한다
+    for scale, name in ((3, "아이폰"), (1.25, "PC")):
+        g = view(b, url, wait=500, device_scale_factor=scale)
+        g.click("#mag"); g.wait_for_timeout(700)
+        g.evaluate("()=>{document.getElementById('mag').click();window.A=document.getAnimations();A.forEach(a=>a.pause())}")
+        def film(w, times):
+            L = []
+            for t in times:
+                g.evaluate("t=>A.forEach(a=>{a.currentTime=t})", t)
+                L.append(base64.b64encode(g.screenshot(clip={"x": 10, "y": 6, "width": w, "height": 56})).decode())
+            return max(g.evaluate(DIFF, L))
+        r = film(26, (0, 90, 180, 270, 359, 370, 480, 599)), film(56, [361 + i * 1000 / 60 for i in range(15)])
+        ok(f"닫힐 때 원이 깜빡이지 않음 ({name} 화면)", max(r) <= 8, r)
+        g.context.close()
 
 
 LEFT = "document.querySelectorAll('#out .mv,#out .go,#out .end,#out .shut,#out .off').length"
