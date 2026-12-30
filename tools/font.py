@@ -6,7 +6,7 @@
 필요한 것: pip install fonttools brotli (brotli가 없으면 Node로 대신함)
 원본(Pretendard 1.3.9, SIL OFL 1.1)은 처음 한 번 GitHub에서 임시 폴더로 받는다.
 고친 글꼴에 원래 이름을 쓸 수 없는 조건이라 이름을 "OTC Note Sans"로 바꾼다.
-제목 "otcnote"는 Outfit Bold(SIL OFL 1.1)에서 그 글자만 남긴 것이고, 이름은 "OTC Note Logo"다.
+제목 "otcnote"는 Comfortaa Bold(SIL OFL 1.1)에서 그 글자만 남긴 것이고, 이름은 "OTC Note Logo"다.
 """
 import io, json, re, subprocess, sys, tempfile, types, urllib.request
 from pathlib import Path
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 NAME = "OTC Note Sans"
 sys.stdout.reconfigure(errors="replace")  # 윈도우 명령 창이 못 쓰는 글자는 ?로
 WEIGHTS = {400: "Regular", 500: "Medium", 700: "Bold"}
-LOGO, LOGO_FONT = "otcnote", "https://raw.githubusercontent.com/Outfitio/Outfit-Fonts/902773808eb372f70fb34e8946dd1ffe604efc79/fonts/ttf/Outfit-Bold.ttf"
+LOGO, LOGO_FONT = "otcnote", "https://raw.githubusercontent.com/alexeiva/comfortaa/4aa21cfb7b018629dcf17aab6220e638411c7164/fonts/TTF/Comfortaa-Bold.ttf"
 SIGNS = "ㄱㄲㄳㄴㄵㄶㄷㄸㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅃㅄㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ·…“”‘’–—✓✕×±≥≤½¼¾℃°㎎㎖"
 FIRST, LAST = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"
 HALF = {9: 8, 10: 8, 11: 8, 14: 13, 15: 13, 16: 13, 19: 18}  # ㅘ를 치는 도중에는 ㅗ가 보인다
