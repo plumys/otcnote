@@ -61,7 +61,7 @@ def files():
     ok("호버 색은 @media(hover:hover) 안에만", ":hover" not in touch)
     ok("브라우저가 화면 위치를 옮기지 못하게 막아 둠 (overflow-anchor:none)", "overflow-anchor:none" in css)
     dark = {n: re.search(rf"--{n}:light-dark\(#\w+,#(\w{{6}})", css)[1] for n in ("bg", "glass", "line", "rule", "gray")}
-    ok("어두운 화면의 배경과 선은 푸른 기가 없는 회색이고, 휴대폰 위쪽 줄의 색도 배경과 같음", all(v[:2] == v[2:4] == v[4:] for v in dark.values()) and f'content="#{dark["bg"]}" media="(prefers-color-scheme:dark)"' in page, dark)
+    ok("어두운 화면의 배경은 bija와 같은 #0e0e10이고 휴대폰 위쪽 줄도 같음. 선은 푸른 기가 없는 회색", dark["bg"] == dark["glass"] == "0e0e10" and all(dark[n][:2] == dark[n][2:4] == dark[n][4:] for n in ("line", "rule", "gray")) and f'content="#{dark["bg"]}" media="(prefers-color-scheme:dark)"' in page, dark)
     import backup, font
     app = json.loads((ROOT / "manifest.webmanifest").read_text("utf-8"))
     ok("제목, 탭 이름, 앱 이름이 같고, 제목 글꼴에 그 글자가 들어 있음", re.search(rf"<h1><button[^>]*>{font.LOGO}</button></h1>", page) and all(s in page for s in (f"<title>{font.LOGO}</title>", f'app-title" content="{font.LOGO}"')) and app["name"] == app["short_name"] == font.LOGO)
