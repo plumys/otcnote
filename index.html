@@ -222,6 +222,9 @@ h5 [aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
 .src{font-size:14px;color:var(--soft)}
 .tag{display:inline-block;font-size:13px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:4px}
 .none{padding:40px 0;font-size:18px}
+/* 전체가 바뀔 때 새 목록 위에 잠깐 덮어 두는 예전 모습(melt). 위쪽 줄(5)보다는 아래, 소분류 제목(2)보다는 위 */
+.old{position:absolute;left:0;right:0;z-index:3;overflow:hidden;background:var(--bg);pointer-events:none}
+.old>*{position:absolute}
 </style>
 <main class="w">
   <div class="top" id="top"><span id="cnt" aria-live="polite">불러오는 중</span><div><button type="button" id="fold">모두 접기</button><button type="button" id="tog">모두 펼치기</button></div></div>
@@ -412,8 +415,37 @@ const reset=()=>{target="";force=null};
 const calm=matchMedia("(prefers-reduced-motion:reduce)"),wide=matchMedia("(min-width:900px)"),MS=260,EASE="cubic-bezier(.4,0,.2,1)";
 let run=null;
 function settle(){const r=run;run=null;if(!r)return;r.a.forEach(x=>x.cancel());r.e.forEach(e=>e.classList.remove("mv","go","end"));r.end()}
-const fade=(from=0)=>calm.matches||out.animate({opacity:[from,1]},{duration:200,easing:"ease-out"});
 const box=e=>e.getBoundingClientRect(), barY=()=>box(fil).bottom;
+/* 화면 전체를 바꿀 때(change). 바꾸기 전 모습을 새 목록 위에 그대로 덮어 두고 서서히 걷는다.
+   새 목록은 처음부터 제 색으로 밑에 있어서 비거나 옅어지는 순간이 없고, 앞뒤가 같은 글자는 가만히 있는 것처럼 보인다.
+   화면에 보이는 칸만 베껴 담는다. 다 걷히기 전에 또 바뀌면 새로 덮는 것을 그 밑에 끼운다 */
+const OLD=[];
+function melt(change,ms=300){
+  if(calm.matches||!ms){change();return}
+  settle();
+  const V=innerHeight,y=scrollY,g=document.createElement("div"),W=[];let end;
+  const walk=(n,to)=>{for(const e of n.children){
+    const r=box(e);if(r.top>=V)break;
+    const wrap=/^(DIV|SECTION)$/.test(e.tagName),seen=r.bottom>0&&r.height;
+    if(!wrap&&!seen)continue;
+    const c=e.cloneNode(!wrap);to.append(c);if(!seen)continue;  /* 지나간 묶음은 껍데기만: 다음 묶음의 구분선이 앞 묶음을 보고 정해진다 */
+    if(wrap)walk(e,c);else{end=[c,r.top];if(e.matches(".sk"))c.style.top=getComputedStyle(e).top}
+  }};
+  for(const e of [$("top"),...out.children]){
+    const r=box(e);if(r.top>=V||r.bottom<=0)continue;
+    const list=e.tagName==="DIV"&&e!==$("top"),c=e.cloneNode(!list);end=[c,r.top];if(list)walk(e,c);
+    c.style.cssText=`left:${r.left}px;width:${r.width}px`;g.append(c);W.push([c,...end]);
+  }
+  g.className="old "+out.className;g.inert=true;
+  g.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));g.querySelectorAll(".turn").forEach(e=>e.classList.remove("turn"));
+  change();
+  const now=scrollY;for(const o of OLD)o.style.top=parseFloat(o.style.top)+now-y+"px";
+  g.style.top=now+"px";g.style.height=V+"px";document.body.insertBefore(g,OLD.at(-1)||null);
+  /* 맨 아래 보이는 칸을 원래 자리에 맞추면 나머지도 맞는다 */
+  W.map(([c,e,top])=>[c,top-box(e).top]).forEach(([c,d])=>c.style.top=d+"px");
+  OLD.push(g);if(OLD.length>3)OLD.shift().remove();
+  g.animate({opacity:[1,0]},{duration:ms,easing:"ease",fill:"forwards"}).onfinish=()=>{g.remove();const i=OLD.indexOf(g);if(i>=0)OLD.splice(i,1)};
+}
 /* host: 펼치는 칸(소분류 묶음이나 약), change: 배치를 바꾸고 나타나거나 사라질 것을 돌려준다, end: 끝난 뒤 정리 */
 function move(host,opening,change,end){
   const V=innerHeight,two=wide.matches&&out.className==="two",col=host.closest("#out>div"),B=[[hd,0],[$("top"),0]];let after=0;
@@ -476,13 +508,13 @@ function toggleGroup(b){
     return [gb];
   },()=>{p.classList.remove("off");p.children[1].remove();if(part)pump()})}
 }
-/* 보기, 분류처럼 목록 전체가 바뀔 때: 새 목록의 처음부터 옅게 나타난다 */
-function swap(){reset();mark();draw();fade();if(scrollY>66)scrollTo(0,66)}
+/* 보기, 분류처럼 목록 전체가 바뀔 때: 새 목록의 처음부터 */
+function swap(){melt(()=>{reset();mark();draw();if(scrollY>66)scrollTo(0,66)})}
 /* 모두 접기, 모두 펼치기: 방향이 바뀐 화살표만 돌린다 */
 const states=f=>[...out.querySelectorAll(f?"[data-g]":"details[id],[data-g]")].map(e=>[e.id||e.dataset.g,e,e.dataset.g?e.getAttribute("aria-expanded")==="true":e.open]);
 function every(f,o){
   const was=new Map(states(f).map(([k,,v])=>[k,v]));
-  fold=f;flip.clear();force=o;target="";draw();fade(.25);
+  melt(()=>{fold=f;flip.clear();force=o;target="";draw()});
   for(const [k,e,v] of states(f))if(was.has(k)&&was.get(k)!==v)e.classList.add("turn");
 }
 out.addEventListener("animationend",e=>e.target.closest(".turn")?.classList.remove("turn"));
@@ -526,12 +558,12 @@ const openSearch=()=>inp.focus({preventScroll:true});
 function closeSearch(){
   closing=true;inp.blur();closing=false;
   /* 첫 화면만 바로 그리고, 아래쪽은 검색창이 다 줄어든 뒤에 이어 만든다. 움직이는 동안 다른 일이 끼어들면 끊겨 보인다 */
-  if(q||inp.value){q=inp.value="";reset();draw();pump(400);fade();if(scrollY){scrollTo(0,0);look()}}
+  if(q||inp.value)melt(()=>{q=inp.value="";reset();draw();pump(400);if(scrollY){scrollTo(0,0);look()}});
   setTyping(false);sync();
 }
 inp.addEventListener("focus",()=>{hd.classList.remove("intro");pre=false;setTyping(true);sync()});
 inp.addEventListener("blur",()=>{if(!closing){setTyping(false);sync()}});
-inp.addEventListener("input",()=>{q=inp.value;due||=requestAnimationFrame(()=>{due=0;reset();draw();if(scrollY)scrollTo(0,0)})});
+inp.addEventListener("input",()=>{q=inp.value;due||=requestAnimationFrame(()=>{due=0;melt(()=>{reset();draw();if(scrollY)scrollTo(0,0)},200)})});
 inp.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key==="Escape")&&!e.isComposing)inp.blur()});
 /* 돋보기: 누르면 열리고, 열려 있을 때 다시 누르면 닫힌다.
    누르는 순간 입력칸의 초점이 먼저 풀릴 수 있어서, 손이 닿을 때의 상태로 판단한다 */
@@ -551,26 +583,36 @@ $("fold").addEventListener("click",()=>every(true,false));
 $("home").addEventListener("click",()=>{
   kind="all";ch=$("ch").value="";mark();every(true,null);
   if(scrollY)scrollTo({top:0,behavior:calm.matches?"auto":"smooth"});
-  if(location.hash)history.pushState(null,"",location.pathname+location.search);
+  if(location.hash)history.pushState({y:0},"",location.pathname+location.search);
 });
 
 /* 오프라벨 켜고 끄기. 카드 속은 그대로 두고 보이기만 바꾼다. 검색 중이면 찾는 범위가 달라지므로 다시 그린다 */
 off.addEventListener("click",()=>{
-  offs=!offs;off.setAttribute("aria-pressed",offs);document.body.classList.toggle("offs",offs);
-  if(q.trim()){reset();draw();fade()}else pins();
+  const set=()=>{offs=!offs;off.setAttribute("aria-pressed",offs);document.body.classList.toggle("offs",offs)};
+  if(q.trim())melt(()=>{set();reset();draw()});else{set();pins()}
   if(offs&&!calm.matches)for(const e of out.querySelectorAll(".ofb")){const r=box(e);if(r.height&&r.top<innerHeight&&r.bottom>0)e.animate({opacity:[0,1]},{duration:250,easing:"ease-out"})}
 });
 
 /* ── 카드 안의 성분, 상품 이름을 눌러 옮겨 가기 */
-function go(id){
+function go(id,ms){
   const d=byId[id];if(!d)return;
+  melt(()=>{
   q=inp.value="";kind="all";ch=$("ch").value="";reset();target=id;
   const x=d.k+"|"+unit(d,"");if(shut(x))turn(x);
   mark();draw();
   /* 그 카드까지, 그리고 그 아래 두 화면까지는 바로 그린다 */
   for(const S of SEC){const me=S.k===d.k;while(S.i<S.g.length&&(me?!$(id):S.n<S.lim))grow(S,PAGE);if(me)break}
   for(let S;S=SEC.find(S=>rest(S)&&box(S.more.parentElement).bottom-box($(id)).top<innerHeight*2);)more(S,true);
-  sync();fade();$(id)?.scrollIntoView({block:"start"});
+  sync();$(id)?.scrollIntoView({block:"start"});
+  },ms);
+}
+/* 주소와 뒤로 갈 때의 자리는 직접 챙긴다(manual). 브라우저에 맡기면 예전 목록에서 먼저 튀었다가 바뀐다 */
+function jump(id){
+  if(location.hash!=="#"+id)try{
+    if(!location.hash)history.replaceState({y:scrollY},"");
+    history.scrollRestoration="manual";history.pushState(null,"","#"+id);
+  }catch{location.hash=id;return}
+  go(id);
 }
 out.addEventListener("click",e=>{
   const m=e.target.closest(".more");
@@ -578,9 +620,9 @@ out.addEventListener("click",e=>{
   const b=e.target.closest("[data-g]");if(b){toggleGroup(b);return}
   const s=e.target.closest("summary");if(s){e.preventDefault();toggleCard(s.parentElement);return}
   const a=e.target.closest('a[href^="#"]');
-  if(a){const id=a.getAttribute("href").slice(1);if(location.hash==="#"+id){e.preventDefault();go(id)}}
+  if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();jump(a.getAttribute("href").slice(1))}
 });
-addEventListener("hashchange",()=>go(location.hash.slice(1)));
+addEventListener("hashchange",()=>{const id=location.hash.slice(1);id?go(id):melt(()=>scrollTo(0,history.state?.y||0))});
 
 /* ── 시작 */
 const hot=window.claude?.hot;
@@ -594,7 +636,7 @@ const start=async s=>{
   $("ch").innerHTML=`<option value="">분류</option>`+CH.map(([n,t])=>`<option value="${n}">${n} ${esc(t)}</option>`).join("");
   if(s&&s.kind){q=inp.value||s.q||"";inp.value=q;kind=s.kind;ch=$("ch").value=CH.some(c=>String(c[0])===String(s.ch))?String(s.ch):""}
   else q=inp.value;
-  mark();draw();sync();if(!q&&location.hash)go(location.hash.slice(1));
+  mark();draw();sync();if(!q&&location.hash)go(location.hash.slice(1),0);
   warm();document.fonts?.load('500 1em "OTC Note Sans"');
 };
 hot?.ready?hot.ready(start):start(hot?.data);

@@ -212,6 +212,10 @@ BROKEN = """async()=>{const D=await(await fetch('drugs.json')).json(),N={},bad=[
 # 이어 찍은 그림들에서, 바로 앞 그림과 가장 크게 달라진 값(0-255)
 DIFF = """async L=>{const P=[];for(const s of L){const i=await createImageBitmap(await(await fetch('data:image/png;base64,'+s)).blob()),c=new OffscreenCanvas(i.width,i.height).getContext('2d');
  c.drawImage(i,0,0);P.push(c.getImageData(0,0,i.width,i.height).data)}return P.slice(1).map((a,n)=>{let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-P[n][i]));return m})}"""
+# 바뀌기 전, 넘어가는 중(여럿), 바뀐 뒤의 그림에서 [처음 장면이 바뀌기 전과 다른 점의 수, 중간의 색이 앞뒤 두 색의 사이를 벗어난 점의 수]
+BLEND = """async L=>{const P=[];for(const s of L){const i=await createImageBitmap(await(await fetch('data:image/png;base64,'+s)).blob()),c=new OffscreenCanvas(i.width,i.height).getContext('2d');
+ c.drawImage(i,0,0);P.push(c.getImageData(0,0,i.width,i.height).data)}const a=P[0],z=P.at(-1);let d=0,o=0;
+ for(let i=0;i<a.length;i++){d+=Math.abs(P[1][i]-a[i])>24;for(const m of P.slice(1,-1))o+=m[i]<Math.min(a[i],z[i])-24||m[i]>Math.max(a[i],z[i])+24}return [d,o]}"""
 SPILL = "document.documentElement.scrollWidth-innerWidth"
 click = lambda g, js: g.evaluate(f"()=>{{{js}.click()}}")
 GROUPS = "[...document.querySelectorAll('[data-g]')]"
@@ -392,13 +396,32 @@ def moving(b, url, cards):
     h = view(x, url, wait=500); h.click("#mag"); h.wait_for_timeout(500)
     under = h.evaluate("document.elementFromPoint(130,34).id"); h.keyboard.press("Tab"); at = h.evaluate("document.activeElement.id||document.activeElement.dataset.k")
     ok("검색 중에는 숨은 제목이 눌리거나 골라지지 않음", under == "q" and at == "all", (under, at))
+    # 화면 전체가 바뀔 때: 넘어가는 중을 멈춰 세워 찍는다. 예전 모습에서 시작해야 하고, 비거나 옅어지는 순간 없이 예전 색과 새 색의 사이로만 지나가야 한다
+    h, bad = view(x, url), []
+    snap = lambda: base64.b64encode(h.screenshot(clip={"x": 0, "y": 122, "width": 390, "height": 700})).decode()
+    for name, js in (("분류", "const e=document.getElementById('ch');e.value='5';e.dispatchEvent(new Event('change',{bubbles:true}))"), ("모두 펼치기", "document.getElementById('tog').click()"),
+                     ("이름 누르기", "document.querySelector('#out details[open] .chips a').click()"), ("뒤로 가기", "history.back()"), ("한약", "document.querySelector('[data-k=herb]').click()"), ("제목", "scrollTo(0,0);document.getElementById('home').click()")):
+        if name == "제목":
+            h.evaluate("scrollTo(0,0)"); h.wait_for_timeout(300)
+        L = [snap()]
+        if not h.evaluate("""js=>new Promise(r=>{let n=99;new Function(js)();(function f(){window.M=document.getAnimations().find(a=>a.effect.target?.classList.contains('old'));M?(M.pause(),r(1)):n--?setTimeout(f,5):r(0)})()})""", js):
+            bad.append((name, "덮은 모습이 없음")); continue
+        h.evaluate("M.currentTime=0"); h.wait_for_timeout(400)  # 화살표가 다 돌 때까지
+        for t in (0, 60, 130, 220):
+            h.evaluate("t=>{M.currentTime=t}", t); L.append(snap())
+        h.evaluate("M.finish()"); h.wait_for_timeout(250); L.append(snap())
+        r = h.evaluate(BLEND, L) + [h.evaluate("document.querySelectorAll('.old').length")]
+        if r[0] > 60 or r[1] > 60 or r[2] or L[0] == L[-1]:
+            bad.append((name, r))
+    ok("화면 전체가 바뀔 때 깜박이지 않고 예전 모습에서 새 모습으로 넘어감", not bad, bad)
     k = [i for i, (p, _) in cards.items() if p == "ing"][200]
     g = view(x, url + "#" + k)
     ok("약 주소로 바로 열기", g.evaluate("k=>!!document.getElementById(k)?.open", k), k)
     g = view(b, url, reduced_motion="reduce", wait=500)
     click(g, GROUPS + "[1]"); a = g.evaluate("[document.querySelectorAll('#out details').length>0,document.getAnimations().length]")
     click(g, GROUPS + "[1]"); z = g.evaluate("[document.querySelectorAll('#out details').length," + LEFT + "]")
-    ok("'동작 줄이기'에서는 움직임 없이 바로 바뀜", a == [True, 0] and z == [0, 0], (a, z))
+    click(g, "document.getElementById('tog')"); z += g.evaluate("[document.getAnimations().length,document.querySelectorAll('.old').length]")
+    ok("'동작 줄이기'에서는 움직임 없이 바로 바뀜", a == [True, 0] and z == [0, 0, 0, 0], (a, z))
 
 
 def offlabel(b, url, cards):
