@@ -66,6 +66,7 @@ def files():
     app = json.loads((ROOT / "manifest.webmanifest").read_text("utf-8"))
     ok("제목, 탭 이름, 앱 이름이 같고, 제목 글꼴에 그 글자가 들어 있음", re.search(rf"<h1><button[^>]*>{font.LOGO}</button></h1>", page) and all(s in page for s in (f"<title>{font.LOGO}</title>", f'app-title" content="{font.LOGO}"')) and app["name"] == app["short_name"] == font.LOGO)
     ok("GitHub 첫 화면, 안내서, 백업의 이름도 제목과 같음", all(t.startswith(font.LOGO + " ") for t in (backup.VIEW, backup.README)) and all((ROOT / f).read_text("utf-8").split("\n")[0].startswith(f"# {font.LOGO}") for f in ("README.md", "AGENTS.md")))
+    ok("원문 링크 옆에 기관 이름 표시(식약처)가 없음", "식약처" not in page)
     ok("검색창에 안내 글(placeholder)이 없음", "placeholder" not in page)
 
     print("[약 정보]")

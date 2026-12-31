@@ -381,7 +381,7 @@ open("drugs.json","w",encoding="utf-8",newline="\n").write("[\n"+",\n".join(json
 - Claude Code 클라우드에서는 `pip install playwright fonttools brotli`만 하면 점검이 돌아간다(크롬은 깔려 있음). 따로 짠 스크립트에서 크롬을 열 때는 위치를 `/opt/pw-browsers/chromium`으로 적는다. 사파리와 같은 계열의 엔진(WebKit)으로도 보려면 `apt-get install webkit2gtk-driver`로 깔고 `WebKitWebDriver`로 연다. 실제 아이폰과 똑같지는 않다.
 - 2026-12-27에 주인이 Default 환경에서 `www.health.kr`과 `plumys.github.io`를 열어 주었다. 이 둘이면 허가사항 원문, 이름으로 찾는 목록, 올린 뒤 사이트 버전 확인이 모두 된다. 다른 환경이라 막혀 있으면 환경 설정(Edit environment)의 Network access를 Limited로 두고 Allowed domains에 이 두 주소를 넣어 달라고 주인에게 알려 준다.
 - 허가사항은 2026년 12월에 본 것. 그 뒤에 바뀐 것은 들어 있지 않다. 새로 볼 때는 `otc-source` 폴더를 지우고 다시 내려받아 견준다.
-- 이미 빼기로 한 것이라 다시 권하지 않는다: 상품 사진, 노란색, 검색창의 ✕와 안내 글, 목록 위 설명 문구, 네모 버튼, 글자로 된 아이콘, 성분의 한글 이름과 상품의 영어 이름.
+- 이미 빼기로 한 것이라 다시 권하지 않는다: 상품 사진, 노란색, 검색창의 ✕와 안내 글, 목록 위 설명 문구, 네모 버튼, 글자로 된 아이콘, 원문 링크 옆의 네모 표시 "식약처"(글은 약학정보원에서 가져왔는데 식약처에서 가져온 것처럼 보여 주인이 2026-12-31에 없앰), 성분의 한글 이름과 상품의 영어 이름.
 
 ## 주인에게 물은 것
 
