@@ -335,6 +335,8 @@ def folding(b, url):
     card = "document.querySelector('#out details>summary')"
     click(g, card); g.wait_for_timeout(500)
     ok("약을 펼치면 내용이 나옴", g.evaluate("(d=>d.open&&d.children[1].textContent.length>20)(document.querySelector('#out details'))"))
+    grey = g.evaluate("[...new Set([...document.querySelectorAll('button,summary,select')].filter(e=>!/, 0\\)$/.test(getComputedStyle(e).webkitTapHighlightColor)).map(e=>e.id||e.tagName))]")
+    ok("누를 때 휴대폰이 씌우는 회색 네모가 없음 (약 제목, 소분류, 단추)", not grey, grey)
     click(g, card); g.wait_for_timeout(500); click(g, g1); g.wait_for_timeout(500)
     ok("접으면 깨끗이 사라짐", g.evaluate("[document.querySelectorAll('#out details').length," + LEFT + "]") == [0, 0])
     click(g, "document.getElementById('tog')"); g.wait_for_timeout(900)
