@@ -63,7 +63,10 @@ header>div{background:var(--bg);overflow-x:clip}  /* 보기 줄이 옆으로 비
 .stuck:not(.typing) .r1{opacity:0;transition-duration:.2s}
 /* top: 글자 전체의 무게중심이 돋보기 원의 가운데와 맞게 올린 만큼 */
 h1{position:relative;top:-1px;width:max-content;letter-spacing:-.02em;font:700 36px/44px "OTC Note Logo","OTC Note Sans",sans-serif;margin:0 0 0 56px;color:var(--blue);white-space:nowrap;transition:opacity .22s ease .05s,transform var(--sm)}
-.open h1{opacity:0;transform:translateX(32px);transition:opacity .14s ease,transform var(--sm)}
+.open h1{opacity:0;visibility:hidden;transform:translateX(32px);transition:opacity .14s ease,transform var(--sm),visibility 0s .14s}
+/* 제목을 누르면 첫 화면으로. 글자의 모양과 자리는 h1에서 그대로 물려받는다 */
+#home{display:block;padding:0;border:0;background:none;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stuck:not(.typing) #home{pointer-events:none}
 /* 검색창. 원과 돋보기와 입력칸은 처음부터 제자리에 가만히 있고, 원에서 흰 판(.cap) 하나만 오른쪽으로 밀려 나온다.
    한꺼번에 움직이는 것이 적을수록 휴대폰에서 끊기지 않는다 */
 .box{position:absolute;z-index:1;left:0;right:0;top:12px;max-width:560px;height:44px;pointer-events:none}
@@ -117,7 +120,7 @@ h1{position:relative;top:-1px;width:max-content;letter-spacing:-.02em;font:700 3
       <button type="button" id="mag" aria-label="검색 열기" aria-expanded="false" aria-controls="q"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m18.5 18.5 6 6"/></svg></button>
       <input id="q" type="search" aria-label="약 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     </div>
-    <h1>otcnote</h1>
+    <h1><button type="button" id="home" aria-label="otcnote, 첫 화면으로">otcnote</button></h1>
     <button type="button" id="off" aria-pressed="false" aria-label="오프라벨 내용 보기" hidden><span class="ofl">Off-label</span></button>
   </div></div></div>
   <div class="g2"><div class="w"><div class="fil" id="fil" role="group" aria-label="보기 범위">
@@ -544,6 +547,12 @@ $("ch").addEventListener("change",e=>{ch=e.target.value;swap()});
 KB.forEach(b=>b.addEventListener("click",()=>{kind=b.dataset.k;swap()}));
 $("tog").addEventListener("click",()=>every(false,true));
 $("fold").addEventListener("click",()=>every(true,false));
+/* 제목: 처음 열었을 때처럼 전체 보기, 모두 접힌 상태, 맨 위로. 주소에 남은 약 이름도 지우되, 뒤로 가기로 그 약에 돌아갈 수 있게 한다 */
+$("home").addEventListener("click",()=>{
+  kind="all";ch=$("ch").value="";mark();every(true,null);
+  if(scrollY)scrollTo({top:0,behavior:calm.matches?"auto":"smooth"});
+  if(location.hash)history.pushState(null,"",location.pathname+location.search);
+});
 
 /* 오프라벨 켜고 끄기. 카드 속은 그대로 두고 보이기만 바꾼다. 검색 중이면 찾는 범위가 달라지므로 다시 그린다 */
 off.addEventListener("click",()=>{

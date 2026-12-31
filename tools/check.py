@@ -64,7 +64,7 @@ def files():
     ok("어두운 화면의 배경과 선은 푸른 기가 없는 회색이고, 휴대폰 위쪽 줄의 색도 배경과 같음", all(v[:2] == v[2:4] == v[4:] for v in dark.values()) and f'content="#{dark["bg"]}" media="(prefers-color-scheme:dark)"' in page, dark)
     import backup, font
     app = json.loads((ROOT / "manifest.webmanifest").read_text("utf-8"))
-    ok("제목, 탭 이름, 앱 이름이 같고, 제목 글꼴에 그 글자가 들어 있음", all(s in page for s in (f"<h1>{font.LOGO}</h1>", f"<title>{font.LOGO}</title>", f'app-title" content="{font.LOGO}"')) and app["name"] == app["short_name"] == font.LOGO)
+    ok("제목, 탭 이름, 앱 이름이 같고, 제목 글꼴에 그 글자가 들어 있음", re.search(rf"<h1><button[^>]*>{font.LOGO}</button></h1>", page) and all(s in page for s in (f"<title>{font.LOGO}</title>", f'app-title" content="{font.LOGO}"')) and app["name"] == app["short_name"] == font.LOGO)
     ok("GitHub 첫 화면, 안내서, 백업의 이름도 제목과 같음", all(t.startswith(font.LOGO + " ") for t in (backup.VIEW, backup.README)) and all((ROOT / f).read_text("utf-8").split("\n")[0].startswith(f"# {font.LOGO}") for f in ("README.md", "AGENTS.md")))
     ok("검색창에 안내 글(placeholder)이 없음", "placeholder" not in page)
 
@@ -378,6 +378,20 @@ def moving(b, url, cards):
     ok("성분과 상품 이름을 눌러 옮겨 가기", not bad, bad[:3])
     g.go_back(); g.wait_for_timeout(700)
     ok("뒤로 가기", g.evaluate("!!document.getElementById(decodeURIComponent(location.hash.slice(1)))?.open"))
+    # 제목을 누르면 처음 열었을 때와 똑같아야 한다. 보기, 분류, 펼친 소분류와 약, 주소, 조금 내린 화면을 모두 바꿔 놓고 누른다
+    look = "[document.getElementById('out').innerHTML,document.getElementById('cnt').textContent,document.getElementById('ch').value,document.querySelector('#tabs [aria-pressed=true]').dataset.k,scrollY,location.hash]"
+    h = view(x, url); first = h.evaluate(look)
+    click(h, GROUPS + "[1]"); h.wait_for_timeout(450); click(h, "document.querySelector('#out details>summary')"); h.wait_for_timeout(450)
+    click(h, "document.querySelector('#out details[open] .chips a')"); h.wait_for_timeout(700); at = h.evaluate("location.hash")
+    h.select_option("#ch", "5"); click(h, "document.querySelector('[data-k=prod]')"); h.wait_for_timeout(300); click(h, GROUPS + "[0]"); h.wait_for_timeout(450)
+    h.evaluate("scrollTo(0,30)"); h.wait_for_timeout(300); mid = h.evaluate(look); h.touchscreen.tap(130, 6); h.wait_for_timeout(1500)
+    last = [v.replace(' class=""', "") if isinstance(v, str) else v for v in h.evaluate(look)]
+    ok("제목을 누르면 첫 화면으로 (전체, 모두 접힘, 맨 위)", at and mid[1:5] != first[1:5] and last == first, (mid[1:], last[1:], len(last[0]), len(first[0])))
+    h.go_back(); h.wait_for_timeout(700)
+    ok("그 뒤 뒤로 가기로 보던 약에 돌아감", h.evaluate("k=>location.hash===k&&!!document.getElementById(decodeURIComponent(k.slice(1)))?.open", at), at)
+    h = view(x, url, wait=500); h.click("#mag"); h.wait_for_timeout(500)
+    under = h.evaluate("document.elementFromPoint(130,34).id"); h.keyboard.press("Tab"); at = h.evaluate("document.activeElement.id||document.activeElement.dataset.k")
+    ok("검색 중에는 숨은 제목이 눌리거나 골라지지 않음", under == "q" and at == "all", (under, at))
     k = [i for i, (p, _) in cards.items() if p == "ing"][200]
     g = view(x, url + "#" + k)
     ok("약 주소로 바로 열기", g.evaluate("k=>!!document.getElementById(k)?.open", k), k)
